@@ -1,0 +1,3222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_TOBE" targetNamespace="http://example.org/tessera/to-be" exporter="Camunda Web Modeler" exporterVersion="31908a5" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <message id="Msg_SecurityEvent" name="Security event reported" />
+  <message id="Msg_Resolution" name="L3 resolution for runbook" />
+  <message id="Msg_Alarm" name="Monitoring alarm raised" />
+  <message id="Msg_AlarmCleared" name="Alarm cleared" />
+  <message id="Msg_Request" name="Request received (portal, e-mail, phone)" />
+  <message id="Msg_7" name="Receive missing information" />
+  <message id="Msg_9" name="Receive client confirmation of fix applied" />
+  <message id="Msg_11" name="Put ticket on hold awaiting client" />
+  <message id="Msg_3" name="Receive client confirmation" />
+  <message id="Msg_5" name="Client approves change" />
+  <message id="Msg_4" name="Receive vendor response" />
+  <message id="Msg_6" name="Receive client decision (approve, reject, defer)" />
+  <message id="Msg_Flag" name="Agent action flagged" />
+  <error id="Error_Agent" name="Agent error or timeout" errorCode="AGENT_FAILURE" />
+  <collaboration id="Collab_TOBE">
+    <participant id="Pool_Main" name="Tessera managed-services unit - incident and request handling (TO-BE)" processRef="Process_Main" />
+    <participant id="Pool_Security" name="Security incident handling and NIS2 notification" processRef="Process_Security" />
+    <participant id="Pool_Change" name="Change enablement" processRef="Process_Change" />
+    <participant id="Pool_Knowledge" name="Knowledge and problem management" processRef="Process_Knowledge" />
+    <participant id="Pool_Vendor" name="Vendor case (L4)" processRef="Process_Vendor" />
+    <participant id="Pool_TimePool" name="Time-pool estimate approval (applications)" processRef="Process_TimePool" />
+    <participant id="Pool_Governance" name="Service governance" processRef="Process_Governance" />
+    <messageFlow id="MF_SecAlarm" sourceRef="End_SecAlarm" targetRef="Start_Sec" />
+    <messageFlow id="MF_SecTriage" sourceRef="End_SecTriage" targetRef="Start_Sec" />
+    <messageFlow id="MF_SecE4" sourceRef="End_SecE4" targetRef="Start_Sec" />
+    <messageFlow id="MF_Know" sourceRef="Ev_ToKnowledge" targetRef="Start_Know" />
+    <textAnnotation id="Ann_13">
+      <text>1.3 logs every alarm and its clearance; security alerts never wait</text>
+    </textAnnotation>
+    <textAnnotation id="Ann_E1">
+      <text>E.1: an agent result below the confidence threshold sets needsReview, so the gateway sends the case to the manual path (1.9 or 2.10)</text>
+    </textAnnotation>
+    <association id="Assoc_Ann_E1" sourceRef="Ann_E1" targetRef="GW_TriageReview" />
+    <textAnnotation id="Ann_NIS2">
+      <text>Timers from awareness of the incident: early warning within 24 h (S.5), notification within 72 h (S.6), final report within 1 month (S.9). Escalation never waits for a fixed time slot.</text>
+    </textAnnotation>
+    <association id="Assoc_Ann_NIS2" sourceRef="Ann_NIS2" targetRef="TS_5" />
+    <textAnnotation id="Ann_Chg">
+      <text>An agent never approves a change; whoever implements a high-risk change does not approve it</text>
+    </textAnnotation>
+    <association id="Assoc_Ann_Chg" sourceRef="Ann_Chg" targetRef="TC_4" />
+    <textAnnotation id="Ann_Ven1">
+      <text>Ticket in pending; follow-up timer; SLA clock stopped</text>
+    </textAnnotation>
+    <association id="Assoc_Ann_Ven1" sourceRef="Ann_Ven1" targetRef="T4_4" />
+    <textAnnotation id="Ann_Ven2">
+      <text>Applied through change enablement; the client applies it in adapted contracts</text>
+    </textAnnotation>
+    <association id="Assoc_Ann_Ven2" sourceRef="Ann_Ven2" targetRef="T4_5" />
+    <association id="Assoc_Ann_13" sourceRef="Ann_13" targetRef="T1_3" />
+  </collaboration>
+  <process id="Process_Main" name="Tessera managed-services unit - incident and request handling (TO-BE)" isExecutable="false">
+    <laneSet id="LaneSet_Pool_Main">
+      <lane id="Lane_SM" name="Service managers">
+        <flowNodeRef>T2_15</flowNodeRef>
+      </lane>
+      <lane id="Lane_L3" name="Third line (L3)">
+        <flowNodeRef>T3_1</flowNodeRef>
+        <flowNodeRef>GW_L3Out</flowNodeRef>
+        <flowNodeRef>Ev_ToKnowledge</flowNodeRef>
+        <flowNodeRef>CA_VendorL3</flowNodeRef>
+      </lane>
+      <lane id="Lane_L2" name="Second line (L2)">
+        <flowNodeRef>T2_2</flowNodeRef>
+        <flowNodeRef>GW_MergeClaim</flowNodeRef>
+        <flowNodeRef>GW_Match</flowNodeRef>
+        <flowNodeRef>T2_3</flowNodeRef>
+        <flowNodeRef>GW_Approved</flowNodeRef>
+        <flowNodeRef>GW_MergeManual</flowNodeRef>
+        <flowNodeRef>T2_10</flowNodeRef>
+        <flowNodeRef>GW_ResStatus</flowNodeRef>
+        <flowNodeRef>GW_WaitFor</flowNodeRef>
+        <flowNodeRef>T2_11</flowNodeRef>
+        <flowNodeRef>CA_VendorL2</flowNodeRef>
+        <flowNodeRef>T2_12</flowNodeRef>
+        <flowNodeRef>GW_MergeRework</flowNodeRef>
+        <flowNodeRef>GW_ReworkLevel</flowNodeRef>
+        <flowNodeRef>Be_MaxL2</flowNodeRef>
+        <flowNodeRef>Be_Unclaimed</flowNodeRef>
+      </lane>
+      <lane id="Lane_Agents" name="AI agents and systems">
+        <flowNodeRef>Start_Alarm</flowNodeRef>
+        <flowNodeRef>T1_3</flowNodeRef>
+        <flowNodeRef>GW_AlarmSec</flowNodeRef>
+        <flowNodeRef>End_SecAlarm</flowNodeRef>
+        <flowNodeRef>GW_AlarmWait</flowNodeRef>
+        <flowNodeRef>Ev_AlarmCleared</flowNodeRef>
+        <flowNodeRef>End_AlarmCleared</flowNodeRef>
+        <flowNodeRef>Ev_AlarmWindow</flowNodeRef>
+        <flowNodeRef>Start_Request</flowNodeRef>
+        <flowNodeRef>GW_MergeIntake</flowNodeRef>
+        <flowNodeRef>T1_2</flowNodeRef>
+        <flowNodeRef>GW_MergeTriageIn</flowNodeRef>
+        <flowNodeRef>T1_4</flowNodeRef>
+        <flowNodeRef>T1_5</flowNodeRef>
+        <flowNodeRef>GW_Form</flowNodeRef>
+        <flowNodeRef>T1_6</flowNodeRef>
+        <flowNodeRef>T1_7</flowNodeRef>
+        <flowNodeRef>GW_TriageReview</flowNodeRef>
+        <flowNodeRef>GW_MergeTriage</flowNodeRef>
+        <flowNodeRef>GW_Security</flowNodeRef>
+        <flowNodeRef>End_SecTriage</flowNodeRef>
+        <flowNodeRef>T1_10</flowNodeRef>
+        <flowNodeRef>T1_12</flowNodeRef>
+        <flowNodeRef>GW_Scope</flowNodeRef>
+        <flowNodeRef>End_Internal</flowNodeRef>
+        <flowNodeRef>End_OutOfScope</flowNodeRef>
+        <flowNodeRef>T1_15</flowNodeRef>
+        <flowNodeRef>GW_OnCall</flowNodeRef>
+        <flowNodeRef>T1_16</flowNodeRef>
+        <flowNodeRef>GW_MergeOnCall</flowNodeRef>
+        <flowNodeRef>GW_ReqType</flowNodeRef>
+        <flowNodeRef>T1_13</flowNodeRef>
+        <flowNodeRef>CA_TimePool</flowNodeRef>
+        <flowNodeRef>GW_TPOk</flowNodeRef>
+        <flowNodeRef>End_TPRejected</flowNodeRef>
+        <flowNodeRef>GW_MergeEvidence</flowNodeRef>
+        <flowNodeRef>T1_11</flowNodeRef>
+        <flowNodeRef>T2_1</flowNodeRef>
+        <flowNodeRef>GW_MergeFind</flowNodeRef>
+        <flowNodeRef>T1_14</flowNodeRef>
+        <flowNodeRef>GW_Level</flowNodeRef>
+        <flowNodeRef>GW_MergeL3</flowNodeRef>
+        <flowNodeRef>T3_2</flowNodeRef>
+        <flowNodeRef>GW_ApplyBy</flowNodeRef>
+        <flowNodeRef>T2_7</flowNodeRef>
+        <flowNodeRef>End_SecE4</flowNodeRef>
+        <flowNodeRef>T2_8</flowNodeRef>
+        <flowNodeRef>T2_9</flowNodeRef>
+        <flowNodeRef>GW_MergeResolved</flowNodeRef>
+        <flowNodeRef>GW_MergeEsc</flowNodeRef>
+        <flowNodeRef>T2_13</flowNodeRef>
+        <flowNodeRef>GW_Restored</flowNodeRef>
+        <flowNodeRef>GW_MergeMark</flowNodeRef>
+        <flowNodeRef>TF_1</flowNodeRef>
+        <flowNodeRef>GW_ClientAnswer</flowNodeRef>
+        <flowNodeRef>TF_3</flowNodeRef>
+        <flowNodeRef>TF_2</flowNodeRef>
+        <flowNodeRef>End_Reminder</flowNodeRef>
+        <flowNodeRef>Ev_7Days</flowNodeRef>
+        <flowNodeRef>GW_Accepted</flowNodeRef>
+        <flowNodeRef>TF_5</flowNodeRef>
+        <flowNodeRef>GW_MergeClose</flowNodeRef>
+        <flowNodeRef>TF_6</flowNodeRef>
+        <flowNodeRef>TF_7</flowNodeRef>
+        <flowNodeRef>End_Closed</flowNodeRef>
+        <flowNodeRef>Be_Reminder</flowNodeRef>
+        <flowNodeRef>Be_AutoSec</flowNodeRef>
+        <flowNodeRef>Be_FindErr</flowNodeRef>
+        <flowNodeRef>Be_FormErr</flowNodeRef>
+        <flowNodeRef>Be_TriageErr</flowNodeRef>
+      </lane>
+      <lane id="Lane_L1" name="First line (L1)">
+        <flowNodeRef>GW_MergeClassify</flowNodeRef>
+        <flowNodeRef>T1_8</flowNodeRef>
+        <flowNodeRef>T1_9</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_Alarm" name="Monitoring alarm raised">
+      <outgoing>Flow_001</outgoing>
+      <messageEventDefinition id="Start_Alarm_def" messageRef="Msg_Alarm" />
+    </startEvent>
+    <businessRuleTask id="T1_3" name="Correlate monitoring alert">
+      <incoming>Flow_001</incoming>
+      <outgoing>Flow_002</outgoing>
+    </businessRuleTask>
+    <exclusiveGateway id="GW_AlarmSec" name="Security alert?" default="Flow_004">
+      <incoming>Flow_002</incoming>
+      <outgoing>Flow_003</outgoing>
+      <outgoing>Flow_004</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_SecAlarm" name="Security alert handed over">
+      <incoming>Flow_003</incoming>
+      <messageEventDefinition id="End_SecAlarm_def" messageRef="Msg_SecurityEvent" />
+    </endEvent>
+    <eventBasedGateway id="GW_AlarmWait" name="Cleared or window elapsed">
+      <incoming>Flow_004</incoming>
+      <outgoing>Flow_005</outgoing>
+      <outgoing>Flow_007</outgoing>
+    </eventBasedGateway>
+    <intermediateCatchEvent id="Ev_AlarmCleared" name="Alarm cleared">
+      <incoming>Flow_005</incoming>
+      <outgoing>Flow_006</outgoing>
+      <messageEventDefinition id="Ev_AlarmCleared_def" messageRef="Msg_AlarmCleared" />
+    </intermediateCatchEvent>
+    <endEvent id="End_AlarmCleared" name="Alarm cleared and logged">
+      <incoming>Flow_006</incoming>
+    </endEvent>
+    <intermediateCatchEvent id="Ev_AlarmWindow" name="Clearance window elapsed">
+      <incoming>Flow_007</incoming>
+      <outgoing>Flow_008</outgoing>
+      <timerEventDefinition id="Ev_AlarmWindow_def">
+        <timeDuration xsi:type="tFormalExpression">PT10M</timeDuration>
+      </timerEventDefinition>
+    </intermediateCatchEvent>
+    <startEvent id="Start_Request" name="Request received (portal, e-mail, phone)">
+      <outgoing>Flow_009</outgoing>
+      <messageEventDefinition id="Start_Request_def" messageRef="Msg_Request" />
+    </startEvent>
+    <exclusiveGateway id="GW_MergeIntake" name="">
+      <incoming>Flow_008</incoming>
+      <incoming>Flow_009</incoming>
+      <outgoing>Flow_010</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="T1_2" name="Register ticket">
+      <incoming>Flow_010</incoming>
+      <outgoing>Flow_011</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="GW_MergeTriageIn" name="">
+      <incoming>Flow_011</incoming>
+      <incoming>Flow_017</incoming>
+      <outgoing>Flow_012</outgoing>
+    </exclusiveGateway>
+    <scriptTask id="T1_4" name="Triage ticket">
+      <incoming>Flow_012</incoming>
+      <outgoing>Flow_013</outgoing>
+    </scriptTask>
+    <scriptTask id="T1_5" name="Check form completeness">
+      <incoming>Flow_013</incoming>
+      <outgoing>Flow_014</outgoing>
+    </scriptTask>
+    <exclusiveGateway id="GW_Form" name="Form complete?" default="Flow_018">
+      <incoming>Flow_014</incoming>
+      <outgoing>Flow_015</outgoing>
+      <outgoing>Flow_018</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="T1_6" name="Request missing information">
+      <incoming>Flow_015</incoming>
+      <outgoing>Flow_016</outgoing>
+    </serviceTask>
+    <receiveTask id="T1_7" name="Receive missing information" messageRef="Msg_7">
+      <incoming>Flow_016</incoming>
+      <outgoing>Flow_017</outgoing>
+    </receiveTask>
+    <exclusiveGateway id="GW_TriageReview" name="Triage needs review?" default="Flow_020">
+      <incoming>Flow_018</incoming>
+      <outgoing>Flow_019</outgoing>
+      <outgoing>Flow_020</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_MergeClassify" name="">
+      <incoming>Flow_020</incoming>
+      <incoming>Flow_021</incoming>
+      <incoming>Flow_022</incoming>
+      <outgoing>Flow_023</outgoing>
+    </exclusiveGateway>
+    <userTask id="T1_8" name="Validate triage proposal">
+      <incoming>Flow_019</incoming>
+      <outgoing>Flow_024</outgoing>
+    </userTask>
+    <userTask id="T1_9" name="Classify ticket manually">
+      <incoming>Flow_023</incoming>
+      <outgoing>Flow_025</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_MergeTriage" name="">
+      <incoming>Flow_024</incoming>
+      <incoming>Flow_025</incoming>
+      <outgoing>Flow_026</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_Security" name="Security event?" default="Flow_028">
+      <incoming>Flow_026</incoming>
+      <outgoing>Flow_027</outgoing>
+      <outgoing>Flow_028</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_SecTriage" name="Handed to security process">
+      <incoming>Flow_027</incoming>
+      <messageEventDefinition id="End_SecTriage_def" messageRef="Msg_SecurityEvent" />
+    </endEvent>
+    <businessRuleTask id="T1_10" name="Compute priority">
+      <incoming>Flow_028</incoming>
+      <outgoing>Flow_029</outgoing>
+    </businessRuleTask>
+    <businessRuleTask id="T1_12" name="Check scope and entitlement">
+      <incoming>Flow_029</incoming>
+      <outgoing>Flow_030</outgoing>
+    </businessRuleTask>
+    <exclusiveGateway id="GW_Scope" name="Scope?" default="Flow_033">
+      <incoming>Flow_030</incoming>
+      <outgoing>Flow_031</outgoing>
+      <outgoing>Flow_032</outgoing>
+      <outgoing>Flow_033</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_Internal" name="Moved to internal queue">
+      <incoming>Flow_031</incoming>
+    </endEvent>
+    <endEvent id="End_OutOfScope" name="Request rejected (out of scope)">
+      <incoming>Flow_032</incoming>
+    </endEvent>
+    <serviceTask id="T1_15" name="Acknowledge request to client">
+      <incoming>Flow_033</incoming>
+      <outgoing>Flow_034</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="GW_OnCall" name="Blocking out of hours?" default="Flow_036">
+      <incoming>Flow_034</incoming>
+      <outgoing>Flow_035</outgoing>
+      <outgoing>Flow_036</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="T1_16" name="Page on-call team">
+      <incoming>Flow_035</incoming>
+      <outgoing>Flow_037</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="GW_MergeOnCall" name="">
+      <incoming>Flow_036</incoming>
+      <incoming>Flow_037</incoming>
+      <outgoing>Flow_038</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_ReqType" name="Request type?" default="Flow_041">
+      <incoming>Flow_038</incoming>
+      <outgoing>Flow_039</outgoing>
+      <outgoing>Flow_040</outgoing>
+      <outgoing>Flow_041</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="T1_13" name="Fulfil standard request">
+      <incoming>Flow_039</incoming>
+      <outgoing>Flow_091</outgoing>
+    </serviceTask>
+    <callActivity id="CA_TimePool" name="Approve time-pool estimate" calledElement="Process_TimePool">
+      <incoming>Flow_040</incoming>
+      <outgoing>Flow_042</outgoing>
+    </callActivity>
+    <exclusiveGateway id="GW_TPOk" name="Estimate approved?" default="Flow_044">
+      <incoming>Flow_042</incoming>
+      <outgoing>Flow_043</outgoing>
+      <outgoing>Flow_044</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_TPRejected" name="Request rejected or deferred">
+      <incoming>Flow_044</incoming>
+    </endEvent>
+    <exclusiveGateway id="GW_MergeEvidence" name="">
+      <incoming>Flow_041</incoming>
+      <incoming>Flow_043</incoming>
+      <outgoing>Flow_045</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="T1_11" name="Collect diagnostic evidence">
+      <incoming>Flow_045</incoming>
+      <outgoing>Flow_046</outgoing>
+    </serviceTask>
+    <scriptTask id="T2_1" name="Find known solution">
+      <incoming>Flow_046</incoming>
+      <outgoing>Flow_047</outgoing>
+    </scriptTask>
+    <exclusiveGateway id="GW_MergeFind" name="">
+      <incoming>Flow_047</incoming>
+      <incoming>Flow_048</incoming>
+      <outgoing>Flow_049</outgoing>
+    </exclusiveGateway>
+    <businessRuleTask id="T1_14" name="Assign support level">
+      <incoming>Flow_049</incoming>
+      <outgoing>Flow_050</outgoing>
+    </businessRuleTask>
+    <exclusiveGateway id="GW_Level" name="Support level?" default="Flow_053">
+      <incoming>Flow_050</incoming>
+      <outgoing>Flow_051</outgoing>
+      <outgoing>Flow_053</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_MergeL3" name="">
+      <incoming>Flow_051</incoming>
+      <incoming>Flow_080</incoming>
+      <incoming>Flow_086</incoming>
+      <incoming>Flow_108</incoming>
+      <outgoing>Flow_052</outgoing>
+    </exclusiveGateway>
+    <businessRuleTask id="T3_2" name="Assign backup specialist">
+      <incoming>Flow_052</incoming>
+      <outgoing>Flow_081</outgoing>
+    </businessRuleTask>
+    <userTask id="T2_2" name="Claim ticket from L2 queue">
+      <incoming>Flow_053</incoming>
+      <outgoing>Flow_054</outgoing>
+    </userTask>
+    <userTask id="T2_15" name="Assign unclaimed ticket">
+      <incoming>Flow_055</incoming>
+      <outgoing>Flow_056</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_MergeClaim" name="">
+      <incoming>Flow_054</incoming>
+      <incoming>Flow_056</incoming>
+      <outgoing>Flow_057</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_Match" name="Match needs review?" default="Flow_067">
+      <incoming>Flow_057</incoming>
+      <outgoing>Flow_058</outgoing>
+      <outgoing>Flow_067</outgoing>
+    </exclusiveGateway>
+    <userTask id="T2_3" name="Review diagnosis and approve runbook">
+      <incoming>Flow_058</incoming>
+      <outgoing>Flow_059</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_Approved" name="Runbook approved?" default="Flow_068">
+      <incoming>Flow_059</incoming>
+      <outgoing>Flow_060</outgoing>
+      <outgoing>Flow_068</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_ApplyBy" name="Who applies the fix?" default="Flow_061">
+      <incoming>Flow_060</incoming>
+      <outgoing>Flow_061</outgoing>
+      <outgoing>Flow_062</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="T2_7" name="Execute approved runbook">
+      <incoming>Flow_061</incoming>
+      <outgoing>Flow_065</outgoing>
+    </serviceTask>
+    <endEvent id="End_SecE4" name="Handed to security process">
+      <incoming>Flow_066</incoming>
+      <messageEventDefinition id="End_SecE4_def" messageRef="Msg_SecurityEvent" />
+    </endEvent>
+    <serviceTask id="T2_8" name="Send resolution instructions to client">
+      <incoming>Flow_062</incoming>
+      <outgoing>Flow_063</outgoing>
+    </serviceTask>
+    <receiveTask id="T2_9" name="Receive client confirmation of fix applied" messageRef="Msg_9">
+      <incoming>Flow_063</incoming>
+      <outgoing>Flow_064</outgoing>
+    </receiveTask>
+    <exclusiveGateway id="GW_MergeResolved" name="">
+      <incoming>Flow_064</incoming>
+      <incoming>Flow_065</incoming>
+      <incoming>Flow_071</incoming>
+      <incoming>Flow_085</incoming>
+      <outgoing>Flow_087</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_MergeManual" name="">
+      <incoming>Flow_067</incoming>
+      <incoming>Flow_068</incoming>
+      <incoming>Flow_076</incoming>
+      <incoming>Flow_077</incoming>
+      <incoming>Flow_107</incoming>
+      <outgoing>Flow_069</outgoing>
+    </exclusiveGateway>
+    <userTask id="T2_10" name="Resolve incident manually">
+      <incoming>Flow_069</incoming>
+      <outgoing>Flow_070</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_ResStatus" name="Resolution status?" default="Flow_071">
+      <incoming>Flow_070</incoming>
+      <outgoing>Flow_071</outgoing>
+      <outgoing>Flow_072</outgoing>
+      <outgoing>Flow_073</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_WaitFor" name="Waiting for?" default="Flow_074">
+      <incoming>Flow_073</incoming>
+      <outgoing>Flow_074</outgoing>
+      <outgoing>Flow_075</outgoing>
+    </exclusiveGateway>
+    <receiveTask id="T2_11" name="Put ticket on hold awaiting client" messageRef="Msg_11">
+      <incoming>Flow_074</incoming>
+      <outgoing>Flow_076</outgoing>
+    </receiveTask>
+    <callActivity id="CA_VendorL2" name="Handle vendor case" calledElement="Process_Vendor">
+      <incoming>Flow_075</incoming>
+      <outgoing>Flow_077</outgoing>
+    </callActivity>
+    <exclusiveGateway id="GW_MergeEsc" name="">
+      <incoming>Flow_072</incoming>
+      <incoming>Flow_078</incoming>
+      <outgoing>Flow_079</outgoing>
+    </exclusiveGateway>
+    <businessRuleTask id="T2_13" name="Escalate to L3">
+      <incoming>Flow_079</incoming>
+      <outgoing>Flow_080</outgoing>
+    </businessRuleTask>
+    <userTask id="T3_1" name="Diagnose and resolve at third line">
+      <incoming>Flow_081</incoming>
+      <outgoing>Flow_082</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_L3Out" name="L3 outcome?" default="Flow_083">
+      <incoming>Flow_082</incoming>
+      <outgoing>Flow_083</outgoing>
+      <outgoing>Flow_084</outgoing>
+    </exclusiveGateway>
+    <intermediateThrowEvent id="Ev_ToKnowledge" name="Resolution sent for runbook">
+      <incoming>Flow_083</incoming>
+      <outgoing>Flow_085</outgoing>
+      <messageEventDefinition id="Ev_ToKnowledge_def" messageRef="Msg_Resolution" />
+    </intermediateThrowEvent>
+    <callActivity id="CA_VendorL3" name="Handle vendor case" calledElement="Process_Vendor">
+      <incoming>Flow_084</incoming>
+      <outgoing>Flow_086</outgoing>
+    </callActivity>
+    <userTask id="T2_12" name="Verify service restored">
+      <incoming>Flow_087</incoming>
+      <outgoing>Flow_088</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_Restored" name="Service restored?" default="Flow_090">
+      <incoming>Flow_088</incoming>
+      <outgoing>Flow_089</outgoing>
+      <outgoing>Flow_090</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_MergeMark" name="">
+      <incoming>Flow_089</incoming>
+      <incoming>Flow_091</incoming>
+      <outgoing>Flow_092</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="TF_1" name="Mark resolved and notify client">
+      <incoming>Flow_092</incoming>
+      <outgoing>Flow_093</outgoing>
+    </serviceTask>
+    <eventBasedGateway id="GW_ClientAnswer" name="Client answer or 7 days">
+      <incoming>Flow_093</incoming>
+      <outgoing>Flow_094</outgoing>
+      <outgoing>Flow_095</outgoing>
+    </eventBasedGateway>
+    <receiveTask id="TF_3" name="Receive client confirmation" messageRef="Msg_3">
+      <incoming>Flow_094</incoming>
+      <outgoing>Flow_098</outgoing>
+    </receiveTask>
+    <serviceTask id="TF_2" name="Remind client to confirm">
+      <incoming>Flow_096</incoming>
+      <outgoing>Flow_097</outgoing>
+    </serviceTask>
+    <endEvent id="End_Reminder" name="Reminder sent">
+      <incoming>Flow_097</incoming>
+    </endEvent>
+    <intermediateCatchEvent id="Ev_7Days" name="7 days without answer">
+      <incoming>Flow_095</incoming>
+      <outgoing>Flow_102</outgoing>
+      <timerEventDefinition id="Ev_7Days_def">
+        <timeDuration xsi:type="tFormalExpression">P7D</timeDuration>
+      </timerEventDefinition>
+    </intermediateCatchEvent>
+    <exclusiveGateway id="GW_Accepted" name="Client accepts?" default="Flow_099">
+      <incoming>Flow_098</incoming>
+      <outgoing>Flow_099</outgoing>
+      <outgoing>Flow_100</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="TF_5" name="Reopen ticket">
+      <incoming>Flow_100</incoming>
+      <outgoing>Flow_101</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="GW_MergeClose" name="">
+      <incoming>Flow_099</incoming>
+      <incoming>Flow_102</incoming>
+      <outgoing>Flow_103</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="TF_6" name="Close ticket">
+      <incoming>Flow_103</incoming>
+      <outgoing>Flow_104</outgoing>
+    </serviceTask>
+    <serviceTask id="TF_7" name="Survey client satisfaction">
+      <incoming>Flow_104</incoming>
+      <outgoing>Flow_105</outgoing>
+    </serviceTask>
+    <endEvent id="End_Closed" name="Incident closed">
+      <incoming>Flow_105</incoming>
+    </endEvent>
+    <exclusiveGateway id="GW_MergeRework" name="">
+      <incoming>Flow_090</incoming>
+      <incoming>Flow_101</incoming>
+      <outgoing>Flow_106</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_ReworkLevel" name="Resolved at L3?" default="Flow_107">
+      <incoming>Flow_106</incoming>
+      <outgoing>Flow_107</outgoing>
+      <outgoing>Flow_108</outgoing>
+    </exclusiveGateway>
+    <boundaryEvent id="Be_Reminder" name="Reminder due" cancelActivity="false" attachedToRef="TF_3">
+      <outgoing>Flow_096</outgoing>
+      <timerEventDefinition id="Be_Reminder_def">
+        <timeDuration xsi:type="tFormalExpression">P3D</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+    <boundaryEvent id="Be_MaxL2" name="Maximum time at L2" attachedToRef="T2_10">
+      <outgoing>Flow_078</outgoing>
+      <timerEventDefinition id="Be_MaxL2_def">
+        <timeDuration xsi:type="tFormalExpression">${Ticket.maxTimeAtL2}</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+    <boundaryEvent id="Be_AutoSec" name="Security incident (E.4)" attachedToRef="T2_7">
+      <outgoing>Flow_066</outgoing>
+      <errorEventDefinition id="Be_AutoSec_def" errorRef="Error_Agent" />
+    </boundaryEvent>
+    <boundaryEvent id="Be_Unclaimed" name="Unclaimed ticket timeout" attachedToRef="T2_2">
+      <outgoing>Flow_055</outgoing>
+      <timerEventDefinition id="Be_Unclaimed_def">
+        <timeDuration xsi:type="tFormalExpression">${Ticket.responseTime}</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+    <boundaryEvent id="Be_FindErr" name="Agent failure (E.2)" attachedToRef="T2_1">
+      <outgoing>Flow_048</outgoing>
+      <errorEventDefinition id="Be_FindErr_def" errorRef="Error_Agent" />
+    </boundaryEvent>
+    <boundaryEvent id="Be_FormErr" name="Agent failure (E.2)" attachedToRef="T1_5">
+      <outgoing>Flow_022</outgoing>
+      <errorEventDefinition id="Be_FormErr_def" errorRef="Error_Agent" />
+    </boundaryEvent>
+    <boundaryEvent id="Be_TriageErr" name="Agent failure (E.2)" attachedToRef="T1_4">
+      <outgoing>Flow_021</outgoing>
+      <errorEventDefinition id="Be_TriageErr_def" errorRef="Error_Agent" />
+    </boundaryEvent>
+    <sequenceFlow id="Flow_001" name="" sourceRef="Start_Alarm" targetRef="T1_3" />
+    <sequenceFlow id="Flow_002" name="" sourceRef="T1_3" targetRef="GW_AlarmSec" />
+    <sequenceFlow id="Flow_003" name="yes" sourceRef="GW_AlarmSec" targetRef="End_SecAlarm">
+      <conditionExpression xsi:type="tFormalExpression">${Alarm.security == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_004" name="no" sourceRef="GW_AlarmSec" targetRef="GW_AlarmWait" />
+    <sequenceFlow id="Flow_005" name="" sourceRef="GW_AlarmWait" targetRef="Ev_AlarmCleared" />
+    <sequenceFlow id="Flow_007" name="" sourceRef="GW_AlarmWait" targetRef="Ev_AlarmWindow" />
+    <sequenceFlow id="Flow_006" name="" sourceRef="Ev_AlarmCleared" targetRef="End_AlarmCleared" />
+    <sequenceFlow id="Flow_008" name="" sourceRef="Ev_AlarmWindow" targetRef="GW_MergeIntake" />
+    <sequenceFlow id="Flow_009" name="" sourceRef="Start_Request" targetRef="GW_MergeIntake" />
+    <sequenceFlow id="Flow_010" name="" sourceRef="GW_MergeIntake" targetRef="T1_2" />
+    <sequenceFlow id="Flow_011" name="" sourceRef="T1_2" targetRef="GW_MergeTriageIn" />
+    <sequenceFlow id="Flow_017" name="" sourceRef="T1_7" targetRef="GW_MergeTriageIn" />
+    <sequenceFlow id="Flow_012" name="" sourceRef="GW_MergeTriageIn" targetRef="T1_4" />
+    <sequenceFlow id="Flow_013" name="" sourceRef="T1_4" targetRef="T1_5" />
+    <sequenceFlow id="Flow_014" name="" sourceRef="T1_5" targetRef="GW_Form" />
+    <sequenceFlow id="Flow_015" name="no" sourceRef="GW_Form" targetRef="T1_6">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.formComplete == false}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_018" name="yes" sourceRef="GW_Form" targetRef="GW_TriageReview" />
+    <sequenceFlow id="Flow_016" name="" sourceRef="T1_6" targetRef="T1_7" />
+    <sequenceFlow id="Flow_019" name="no" sourceRef="GW_TriageReview" targetRef="T1_8">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.triageNeedsReview == false}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_020" name="yes" sourceRef="GW_TriageReview" targetRef="GW_MergeClassify" />
+    <sequenceFlow id="Flow_021" name="" sourceRef="Be_TriageErr" targetRef="GW_MergeClassify" />
+    <sequenceFlow id="Flow_022" name="" sourceRef="Be_FormErr" targetRef="GW_MergeClassify" />
+    <sequenceFlow id="Flow_023" name="" sourceRef="GW_MergeClassify" targetRef="T1_9" />
+    <sequenceFlow id="Flow_024" name="" sourceRef="T1_8" targetRef="GW_MergeTriage" />
+    <sequenceFlow id="Flow_025" name="" sourceRef="T1_9" targetRef="GW_MergeTriage" />
+    <sequenceFlow id="Flow_026" name="" sourceRef="GW_MergeTriage" targetRef="GW_Security" />
+    <sequenceFlow id="Flow_027" name="yes" sourceRef="GW_Security" targetRef="End_SecTriage">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.securityEvent == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_028" name="no" sourceRef="GW_Security" targetRef="T1_10" />
+    <sequenceFlow id="Flow_029" name="" sourceRef="T1_10" targetRef="T1_12" />
+    <sequenceFlow id="Flow_030" name="" sourceRef="T1_12" targetRef="GW_Scope" />
+    <sequenceFlow id="Flow_031" name="internal" sourceRef="GW_Scope" targetRef="End_Internal">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.scope == 'internal'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_032" name="out of scope" sourceRef="GW_Scope" targetRef="End_OutOfScope">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.scope == 'outOfScope'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_033" name="client" sourceRef="GW_Scope" targetRef="T1_15" />
+    <sequenceFlow id="Flow_034" name="" sourceRef="T1_15" targetRef="GW_OnCall" />
+    <sequenceFlow id="Flow_035" name="yes" sourceRef="GW_OnCall" targetRef="T1_16">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.blockingOutOfHours == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_036" name="no" sourceRef="GW_OnCall" targetRef="GW_MergeOnCall" />
+    <sequenceFlow id="Flow_037" name="" sourceRef="T1_16" targetRef="GW_MergeOnCall" />
+    <sequenceFlow id="Flow_038" name="" sourceRef="GW_MergeOnCall" targetRef="GW_ReqType" />
+    <sequenceFlow id="Flow_039" name="standard request" sourceRef="GW_ReqType" targetRef="T1_13">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.type == 'standardRequest'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_040" name="time pool" sourceRef="GW_ReqType" targetRef="CA_TimePool">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.type == 'timePool'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_041" name="incident" sourceRef="GW_ReqType" targetRef="GW_MergeEvidence" />
+    <sequenceFlow id="Flow_091" name="" sourceRef="T1_13" targetRef="GW_MergeMark" />
+    <sequenceFlow id="Flow_042" name="" sourceRef="CA_TimePool" targetRef="GW_TPOk" />
+    <sequenceFlow id="Flow_043" name="yes" sourceRef="GW_TPOk" targetRef="GW_MergeEvidence">
+      <conditionExpression xsi:type="tFormalExpression">${TimePool.approved == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_044" name="no" sourceRef="GW_TPOk" targetRef="End_TPRejected" />
+    <sequenceFlow id="Flow_045" name="" sourceRef="GW_MergeEvidence" targetRef="T1_11" />
+    <sequenceFlow id="Flow_046" name="" sourceRef="T1_11" targetRef="T2_1" />
+    <sequenceFlow id="Flow_047" name="" sourceRef="T2_1" targetRef="GW_MergeFind" />
+    <sequenceFlow id="Flow_048" name="" sourceRef="Be_FindErr" targetRef="GW_MergeFind" />
+    <sequenceFlow id="Flow_049" name="" sourceRef="GW_MergeFind" targetRef="T1_14" />
+    <sequenceFlow id="Flow_050" name="" sourceRef="T1_14" targetRef="GW_Level" />
+    <sequenceFlow id="Flow_051" name="L3" sourceRef="GW_Level" targetRef="GW_MergeL3">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.level == 'L3'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_053" name="L2" sourceRef="GW_Level" targetRef="T2_2" />
+    <sequenceFlow id="Flow_080" name="" sourceRef="T2_13" targetRef="GW_MergeL3" />
+    <sequenceFlow id="Flow_086" name="" sourceRef="CA_VendorL3" targetRef="GW_MergeL3" />
+    <sequenceFlow id="Flow_108" name="L3" sourceRef="GW_ReworkLevel" targetRef="GW_MergeL3">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.level == 'L3'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_052" name="" sourceRef="GW_MergeL3" targetRef="T3_2" />
+    <sequenceFlow id="Flow_081" name="" sourceRef="T3_2" targetRef="T3_1" />
+    <sequenceFlow id="Flow_054" name="" sourceRef="T2_2" targetRef="GW_MergeClaim" />
+    <sequenceFlow id="Flow_055" name="" sourceRef="Be_Unclaimed" targetRef="T2_15" />
+    <sequenceFlow id="Flow_056" name="" sourceRef="T2_15" targetRef="GW_MergeClaim" />
+    <sequenceFlow id="Flow_057" name="" sourceRef="GW_MergeClaim" targetRef="GW_Match" />
+    <sequenceFlow id="Flow_058" name="no" sourceRef="GW_Match" targetRef="T2_3">
+      <conditionExpression xsi:type="tFormalExpression">${Diagnosis.matchNeedsReview == false}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_067" name="yes" sourceRef="GW_Match" targetRef="GW_MergeManual" />
+    <sequenceFlow id="Flow_059" name="" sourceRef="T2_3" targetRef="GW_Approved" />
+    <sequenceFlow id="Flow_060" name="yes" sourceRef="GW_Approved" targetRef="GW_ApplyBy">
+      <conditionExpression xsi:type="tFormalExpression">${Diagnosis.approved == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_068" name="no" sourceRef="GW_Approved" targetRef="GW_MergeManual" />
+    <sequenceFlow id="Flow_061" name="full managed" sourceRef="GW_ApplyBy" targetRef="T2_7" />
+    <sequenceFlow id="Flow_062" name="adapted" sourceRef="GW_ApplyBy" targetRef="T2_8">
+      <conditionExpression xsi:type="tFormalExpression">${Contract.model == 'adapted'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_065" name="" sourceRef="T2_7" targetRef="GW_MergeResolved" />
+    <sequenceFlow id="Flow_066" name="" sourceRef="Be_AutoSec" targetRef="End_SecE4" />
+    <sequenceFlow id="Flow_063" name="" sourceRef="T2_8" targetRef="T2_9" />
+    <sequenceFlow id="Flow_064" name="" sourceRef="T2_9" targetRef="GW_MergeResolved" />
+    <sequenceFlow id="Flow_071" name="resolved" sourceRef="GW_ResStatus" targetRef="GW_MergeResolved" />
+    <sequenceFlow id="Flow_085" name="" sourceRef="Ev_ToKnowledge" targetRef="GW_MergeResolved" />
+    <sequenceFlow id="Flow_087" name="" sourceRef="GW_MergeResolved" targetRef="T2_12" />
+    <sequenceFlow id="Flow_076" name="" sourceRef="T2_11" targetRef="GW_MergeManual" />
+    <sequenceFlow id="Flow_077" name="" sourceRef="CA_VendorL2" targetRef="GW_MergeManual" />
+    <sequenceFlow id="Flow_107" name="L2" sourceRef="GW_ReworkLevel" targetRef="GW_MergeManual" />
+    <sequenceFlow id="Flow_069" name="" sourceRef="GW_MergeManual" targetRef="T2_10" />
+    <sequenceFlow id="Flow_070" name="" sourceRef="T2_10" targetRef="GW_ResStatus" />
+    <sequenceFlow id="Flow_072" name="escalate" sourceRef="GW_ResStatus" targetRef="GW_MergeEsc">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.status == 'escalate'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_073" name="waiting" sourceRef="GW_ResStatus" targetRef="GW_WaitFor">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.status == 'waiting'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_074" name="client" sourceRef="GW_WaitFor" targetRef="T2_11" />
+    <sequenceFlow id="Flow_075" name="vendor" sourceRef="GW_WaitFor" targetRef="CA_VendorL2">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.waitingFor == 'vendor'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_078" name="" sourceRef="Be_MaxL2" targetRef="GW_MergeEsc" />
+    <sequenceFlow id="Flow_079" name="" sourceRef="GW_MergeEsc" targetRef="T2_13" />
+    <sequenceFlow id="Flow_082" name="" sourceRef="T3_1" targetRef="GW_L3Out" />
+    <sequenceFlow id="Flow_083" name="resolved" sourceRef="GW_L3Out" targetRef="Ev_ToKnowledge" />
+    <sequenceFlow id="Flow_084" name="vendor" sourceRef="GW_L3Out" targetRef="CA_VendorL3">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.waitingFor == 'vendor'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_088" name="" sourceRef="T2_12" targetRef="GW_Restored" />
+    <sequenceFlow id="Flow_089" name="yes" sourceRef="GW_Restored" targetRef="GW_MergeMark">
+      <conditionExpression xsi:type="tFormalExpression">${Resolution.verified == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_090" name="no" sourceRef="GW_Restored" targetRef="GW_MergeRework" />
+    <sequenceFlow id="Flow_092" name="" sourceRef="GW_MergeMark" targetRef="TF_1" />
+    <sequenceFlow id="Flow_093" name="" sourceRef="TF_1" targetRef="GW_ClientAnswer" />
+    <sequenceFlow id="Flow_094" name="" sourceRef="GW_ClientAnswer" targetRef="TF_3" />
+    <sequenceFlow id="Flow_095" name="" sourceRef="GW_ClientAnswer" targetRef="Ev_7Days" />
+    <sequenceFlow id="Flow_098" name="" sourceRef="TF_3" targetRef="GW_Accepted" />
+    <sequenceFlow id="Flow_096" name="" sourceRef="Be_Reminder" targetRef="TF_2" />
+    <sequenceFlow id="Flow_097" name="" sourceRef="TF_2" targetRef="End_Reminder" />
+    <sequenceFlow id="Flow_102" name="" sourceRef="Ev_7Days" targetRef="GW_MergeClose" />
+    <sequenceFlow id="Flow_099" name="yes" sourceRef="GW_Accepted" targetRef="GW_MergeClose" />
+    <sequenceFlow id="Flow_100" name="no" sourceRef="GW_Accepted" targetRef="TF_5">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.clientAccepted == false}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_101" name="" sourceRef="TF_5" targetRef="GW_MergeRework" />
+    <sequenceFlow id="Flow_103" name="" sourceRef="GW_MergeClose" targetRef="TF_6" />
+    <sequenceFlow id="Flow_104" name="" sourceRef="TF_6" targetRef="TF_7" />
+    <sequenceFlow id="Flow_105" name="" sourceRef="TF_7" targetRef="End_Closed" />
+    <sequenceFlow id="Flow_106" name="" sourceRef="GW_MergeRework" targetRef="GW_ReworkLevel" />
+  </process>
+  <process id="Process_Security" name="Security incident handling and NIS2 notification" isExecutable="false">
+    <laneSet id="LaneSet_Pool_Security">
+      <lane id="Lane_S_AM" name="Account managers">
+        <flowNodeRef>TS_7</flowNodeRef>
+      </lane>
+      <lane id="Lane_S_CISO" name="CISO or deputy">
+        <flowNodeRef>TS_4</flowNodeRef>
+        <flowNodeRef>GW_SplitS</flowNodeRef>
+        <flowNodeRef>TS_5</flowNodeRef>
+        <flowNodeRef>TS_6</flowNodeRef>
+        <flowNodeRef>GW_JoinS</flowNodeRef>
+        <flowNodeRef>TS_9</flowNodeRef>
+        <flowNodeRef>End_SecClosed</flowNodeRef>
+      </lane>
+      <lane id="Lane_S_Analyst" name="Security analysts">
+        <flowNodeRef>GW_MergeS2</flowNodeRef>
+        <flowNodeRef>TS_2</flowNodeRef>
+        <flowNodeRef>GW_Significant</flowNodeRef>
+        <flowNodeRef>End_NotSig</flowNodeRef>
+        <flowNodeRef>TS_8</flowNodeRef>
+      </lane>
+      <lane id="Lane_S_Agents" name="AI agents and systems">
+        <flowNodeRef>Start_Sec</flowNodeRef>
+        <flowNodeRef>TS_1</flowNodeRef>
+        <flowNodeRef>TS_3</flowNodeRef>
+        <flowNodeRef>Be_S1Err</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_Sec" name="Security event reported">
+      <outgoing>Flow_109</outgoing>
+      <messageEventDefinition id="Start_Sec_def" messageRef="Msg_SecurityEvent" />
+    </startEvent>
+    <scriptTask id="TS_1" name="Correlate and summarise security alert">
+      <incoming>Flow_109</incoming>
+      <outgoing>Flow_110</outgoing>
+    </scriptTask>
+    <exclusiveGateway id="GW_MergeS2" name="">
+      <incoming>Flow_110</incoming>
+      <incoming>Flow_111</incoming>
+      <outgoing>Flow_112</outgoing>
+    </exclusiveGateway>
+    <userTask id="TS_2" name="Classify security event">
+      <incoming>Flow_112</incoming>
+      <outgoing>Flow_113</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_Significant" name="Significant incident?" default="Flow_115">
+      <incoming>Flow_113</incoming>
+      <outgoing>Flow_114</outgoing>
+      <outgoing>Flow_115</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_NotSig" name="Recorded as non-significant event">
+      <incoming>Flow_115</incoming>
+    </endEvent>
+    <serviceTask id="TS_3" name="Escalate significant incident">
+      <incoming>Flow_114</incoming>
+      <outgoing>Flow_116</outgoing>
+    </serviceTask>
+    <userTask id="TS_4" name="Assess incident and decide on continuity plan">
+      <incoming>Flow_116</incoming>
+      <outgoing>Flow_117</outgoing>
+    </userTask>
+    <parallelGateway id="GW_SplitS" name="">
+      <incoming>Flow_117</incoming>
+      <outgoing>Flow_118</outgoing>
+      <outgoing>Flow_119</outgoing>
+      <outgoing>Flow_120</outgoing>
+    </parallelGateway>
+    <userTask id="TS_5" name="Send early warning to CNCS (24 h)">
+      <incoming>Flow_118</incoming>
+      <outgoing>Flow_121</outgoing>
+    </userTask>
+    <userTask id="TS_6" name="Send incident notification to CNCS (72 h)">
+      <incoming>Flow_121</incoming>
+      <outgoing>Flow_122</outgoing>
+    </userTask>
+    <userTask id="TS_7" name="Inform affected clients">
+      <incoming>Flow_120</incoming>
+      <outgoing>Flow_124</outgoing>
+    </userTask>
+    <userTask id="TS_8" name="Contain and remediate">
+      <incoming>Flow_119</incoming>
+      <outgoing>Flow_123</outgoing>
+    </userTask>
+    <parallelGateway id="GW_JoinS" name="">
+      <incoming>Flow_122</incoming>
+      <incoming>Flow_123</incoming>
+      <incoming>Flow_124</incoming>
+      <outgoing>Flow_125</outgoing>
+    </parallelGateway>
+    <userTask id="TS_9" name="Send final report to CNCS (1 month)">
+      <incoming>Flow_125</incoming>
+      <outgoing>Flow_126</outgoing>
+    </userTask>
+    <endEvent id="End_SecClosed" name="Incident closed and reported">
+      <incoming>Flow_126</incoming>
+    </endEvent>
+    <boundaryEvent id="Be_S1Err" name="Agent failure (E.2)" attachedToRef="TS_1">
+      <outgoing>Flow_111</outgoing>
+      <errorEventDefinition id="Be_S1Err_def" errorRef="Error_Agent" />
+    </boundaryEvent>
+    <sequenceFlow id="Flow_109" name="" sourceRef="Start_Sec" targetRef="TS_1" />
+    <sequenceFlow id="Flow_110" name="" sourceRef="TS_1" targetRef="GW_MergeS2" />
+    <sequenceFlow id="Flow_111" name="" sourceRef="Be_S1Err" targetRef="GW_MergeS2" />
+    <sequenceFlow id="Flow_112" name="" sourceRef="GW_MergeS2" targetRef="TS_2" />
+    <sequenceFlow id="Flow_113" name="" sourceRef="TS_2" targetRef="GW_Significant" />
+    <sequenceFlow id="Flow_114" name="yes" sourceRef="GW_Significant" targetRef="TS_3">
+      <conditionExpression xsi:type="tFormalExpression">${SecurityEvent.significant == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_115" name="no" sourceRef="GW_Significant" targetRef="End_NotSig" />
+    <sequenceFlow id="Flow_116" name="" sourceRef="TS_3" targetRef="TS_4" />
+    <sequenceFlow id="Flow_117" name="" sourceRef="TS_4" targetRef="GW_SplitS" />
+    <sequenceFlow id="Flow_118" name="" sourceRef="GW_SplitS" targetRef="TS_5" />
+    <sequenceFlow id="Flow_119" name="" sourceRef="GW_SplitS" targetRef="TS_8" />
+    <sequenceFlow id="Flow_120" name="" sourceRef="GW_SplitS" targetRef="TS_7" />
+    <sequenceFlow id="Flow_121" name="" sourceRef="TS_5" targetRef="TS_6" />
+    <sequenceFlow id="Flow_122" name="" sourceRef="TS_6" targetRef="GW_JoinS" />
+    <sequenceFlow id="Flow_124" name="" sourceRef="TS_7" targetRef="GW_JoinS" />
+    <sequenceFlow id="Flow_123" name="" sourceRef="TS_8" targetRef="GW_JoinS" />
+    <sequenceFlow id="Flow_125" name="" sourceRef="GW_JoinS" targetRef="TS_9" />
+    <sequenceFlow id="Flow_126" name="" sourceRef="TS_9" targetRef="End_SecClosed" />
+  </process>
+  <process id="Process_Change" name="Change enablement" isExecutable="false">
+    <laneSet id="LaneSet_Pool_Change">
+      <lane id="Lane_C_Eng" name="Engineers (L2/L3)">
+        <flowNodeRef>TC_7</flowNodeRef>
+        <flowNodeRef>TC_8</flowNodeRef>
+        <flowNodeRef>GW_Success</flowNodeRef>
+        <flowNodeRef>End_Implemented</flowNodeRef>
+      </lane>
+      <lane id="Lane_C_CAB" name="CAB">
+        <flowNodeRef>TC_4</flowNodeRef>
+        <flowNodeRef>End_RolledBack</flowNodeRef>
+      </lane>
+      <lane id="Lane_C_SM" name="Service managers">
+        <flowNodeRef>TC_3</flowNodeRef>
+        <flowNodeRef>End_ChgRejected</flowNodeRef>
+        <flowNodeRef>End_StdAuth</flowNodeRef>
+        <flowNodeRef>End_ClientRej</flowNodeRef>
+      </lane>
+      <lane id="Lane_C_Agents" name="AI agents and systems">
+        <flowNodeRef>Start_Chg</flowNodeRef>
+        <flowNodeRef>TC_1</flowNodeRef>
+        <flowNodeRef>TC_2</flowNodeRef>
+        <flowNodeRef>GW_Path</flowNodeRef>
+        <flowNodeRef>GW_MergeAppr</flowNodeRef>
+        <flowNodeRef>GW_ChgApproved</flowNodeRef>
+        <flowNodeRef>GW_ChgType</flowNodeRef>
+        <flowNodeRef>GW_ClientNeeded</flowNodeRef>
+        <flowNodeRef>TC_5</flowNodeRef>
+        <flowNodeRef>GW_ClientOk</flowNodeRef>
+        <flowNodeRef>GW_MergeSched</flowNodeRef>
+        <flowNodeRef>TC_6</flowNodeRef>
+        <flowNodeRef>Ev_Window</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_Chg" name="Change requested">
+      <outgoing>Flow_127</outgoing>
+    </startEvent>
+    <scriptTask id="TC_1" name="Assess change risk and rollback plan">
+      <incoming>Flow_127</incoming>
+      <outgoing>Flow_128</outgoing>
+    </scriptTask>
+    <businessRuleTask id="TC_2" name="Classify change approval path">
+      <incoming>Flow_128</incoming>
+      <outgoing>Flow_129</outgoing>
+    </businessRuleTask>
+    <exclusiveGateway id="GW_Path" name="Approval path?" default="Flow_131">
+      <incoming>Flow_129</incoming>
+      <outgoing>Flow_130</outgoing>
+      <outgoing>Flow_131</outgoing>
+    </exclusiveGateway>
+    <userTask id="TC_3" name="Approve minor change">
+      <incoming>Flow_130</incoming>
+      <outgoing>Flow_132</outgoing>
+    </userTask>
+    <userTask id="TC_4" name="Approve change at CAB">
+      <incoming>Flow_131</incoming>
+      <outgoing>Flow_133</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_MergeAppr" name="">
+      <incoming>Flow_132</incoming>
+      <incoming>Flow_133</incoming>
+      <outgoing>Flow_134</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="GW_ChgApproved" name="Change approved?" default="Flow_136">
+      <incoming>Flow_134</incoming>
+      <outgoing>Flow_135</outgoing>
+      <outgoing>Flow_136</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_ChgRejected" name="Change rejected">
+      <incoming>Flow_136</incoming>
+    </endEvent>
+    <exclusiveGateway id="GW_ChgType" name="Standard change template?" default="Flow_138">
+      <incoming>Flow_135</incoming>
+      <outgoing>Flow_137</outgoing>
+      <outgoing>Flow_138</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_StdAuth" name="Standard change authorised">
+      <incoming>Flow_137</incoming>
+    </endEvent>
+    <exclusiveGateway id="GW_ClientNeeded" name="Client approval needed?" default="Flow_140">
+      <incoming>Flow_138</incoming>
+      <outgoing>Flow_139</outgoing>
+      <outgoing>Flow_140</outgoing>
+    </exclusiveGateway>
+    <receiveTask id="TC_5" name="Client approves change" messageRef="Msg_5">
+      <incoming>Flow_139</incoming>
+      <outgoing>Flow_141</outgoing>
+    </receiveTask>
+    <exclusiveGateway id="GW_ClientOk" name="Client approves?" default="Flow_143">
+      <incoming>Flow_141</incoming>
+      <outgoing>Flow_142</outgoing>
+      <outgoing>Flow_143</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_ClientRej" name="Change rejected by client">
+      <incoming>Flow_143</incoming>
+    </endEvent>
+    <exclusiveGateway id="GW_MergeSched" name="">
+      <incoming>Flow_140</incoming>
+      <incoming>Flow_142</incoming>
+      <outgoing>Flow_144</outgoing>
+    </exclusiveGateway>
+    <businessRuleTask id="TC_6" name="Schedule change window">
+      <incoming>Flow_144</incoming>
+      <outgoing>Flow_145</outgoing>
+    </businessRuleTask>
+    <intermediateCatchEvent id="Ev_Window" name="Change window opens">
+      <incoming>Flow_145</incoming>
+      <outgoing>Flow_146</outgoing>
+      <timerEventDefinition id="Ev_Window_def">
+        <timeDuration xsi:type="tFormalExpression">${Change.windowStart}</timeDuration>
+      </timerEventDefinition>
+    </intermediateCatchEvent>
+    <userTask id="TC_7" name="Implement change">
+      <incoming>Flow_146</incoming>
+      <outgoing>Flow_147</outgoing>
+    </userTask>
+    <userTask id="TC_8" name="Review change outcome and roll back if needed">
+      <incoming>Flow_147</incoming>
+      <outgoing>Flow_148</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_Success" name="Change successful?" default="Flow_150">
+      <incoming>Flow_148</incoming>
+      <outgoing>Flow_149</outgoing>
+      <outgoing>Flow_150</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_Implemented" name="Change implemented">
+      <incoming>Flow_149</incoming>
+    </endEvent>
+    <endEvent id="End_RolledBack" name="Change rolled back">
+      <incoming>Flow_150</incoming>
+    </endEvent>
+    <sequenceFlow id="Flow_127" name="" sourceRef="Start_Chg" targetRef="TC_1" />
+    <sequenceFlow id="Flow_128" name="" sourceRef="TC_1" targetRef="TC_2" />
+    <sequenceFlow id="Flow_129" name="" sourceRef="TC_2" targetRef="GW_Path" />
+    <sequenceFlow id="Flow_130" name="minor" sourceRef="GW_Path" targetRef="TC_3">
+      <conditionExpression xsi:type="tFormalExpression">${Change.path == 'minor'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_131" name="CAB" sourceRef="GW_Path" targetRef="TC_4" />
+    <sequenceFlow id="Flow_132" name="" sourceRef="TC_3" targetRef="GW_MergeAppr" />
+    <sequenceFlow id="Flow_133" name="" sourceRef="TC_4" targetRef="GW_MergeAppr" />
+    <sequenceFlow id="Flow_134" name="" sourceRef="GW_MergeAppr" targetRef="GW_ChgApproved" />
+    <sequenceFlow id="Flow_135" name="yes" sourceRef="GW_ChgApproved" targetRef="GW_ChgType">
+      <conditionExpression xsi:type="tFormalExpression">${Change.approved == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_136" name="no" sourceRef="GW_ChgApproved" targetRef="End_ChgRejected" />
+    <sequenceFlow id="Flow_137" name="yes" sourceRef="GW_ChgType" targetRef="End_StdAuth">
+      <conditionExpression xsi:type="tFormalExpression">${Change.type == 'standardTemplate'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_138" name="no" sourceRef="GW_ChgType" targetRef="GW_ClientNeeded" />
+    <sequenceFlow id="Flow_139" name="yes" sourceRef="GW_ClientNeeded" targetRef="TC_5">
+      <conditionExpression xsi:type="tFormalExpression">${Change.clientApprovalNeeded == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_140" name="no" sourceRef="GW_ClientNeeded" targetRef="GW_MergeSched" />
+    <sequenceFlow id="Flow_141" name="" sourceRef="TC_5" targetRef="GW_ClientOk" />
+    <sequenceFlow id="Flow_142" name="yes" sourceRef="GW_ClientOk" targetRef="GW_MergeSched">
+      <conditionExpression xsi:type="tFormalExpression">${Change.clientApproved == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_143" name="no" sourceRef="GW_ClientOk" targetRef="End_ClientRej" />
+    <sequenceFlow id="Flow_144" name="" sourceRef="GW_MergeSched" targetRef="TC_6" />
+    <sequenceFlow id="Flow_145" name="" sourceRef="TC_6" targetRef="Ev_Window" />
+    <sequenceFlow id="Flow_146" name="" sourceRef="Ev_Window" targetRef="TC_7" />
+    <sequenceFlow id="Flow_147" name="" sourceRef="TC_7" targetRef="TC_8" />
+    <sequenceFlow id="Flow_148" name="" sourceRef="TC_8" targetRef="GW_Success" />
+    <sequenceFlow id="Flow_149" name="yes" sourceRef="GW_Success" targetRef="End_Implemented">
+      <conditionExpression xsi:type="tFormalExpression">${Change.successful == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_150" name="no" sourceRef="GW_Success" targetRef="End_RolledBack" />
+  </process>
+  <process id="Process_Knowledge" name="Knowledge and problem management" isExecutable="false">
+    <laneSet id="LaneSet_Pool_Knowledge">
+      <lane id="Lane_K_L3" name="Third line (L3)">
+        <flowNodeRef>T3_4</flowNodeRef>
+        <flowNodeRef>GW_RbOk</flowNodeRef>
+        <flowNodeRef>End_RbNo</flowNodeRef>
+        <flowNodeRef>End_NoRec</flowNodeRef>
+        <flowNodeRef>T3_7</flowNodeRef>
+        <flowNodeRef>T3_8</flowNodeRef>
+        <flowNodeRef>End_KE</flowNodeRef>
+      </lane>
+      <lane id="Lane_K_Agents" name="AI agents and systems">
+        <flowNodeRef>Start_Know</flowNodeRef>
+        <flowNodeRef>T3_3</flowNodeRef>
+        <flowNodeRef>CA_StdChange</flowNodeRef>
+        <flowNodeRef>End_RbReady</flowNodeRef>
+        <flowNodeRef>Start_Daily</flowNodeRef>
+        <flowNodeRef>T3_5</flowNodeRef>
+        <flowNodeRef>GW_Recurring</flowNodeRef>
+        <flowNodeRef>T3_6</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_Know" name="L3 resolution received">
+      <outgoing>Flow_151</outgoing>
+      <messageEventDefinition id="Start_Know_def" messageRef="Msg_Resolution" />
+    </startEvent>
+    <scriptTask id="T3_3" name="Draft runbook from resolution">
+      <incoming>Flow_151</incoming>
+      <outgoing>Flow_152</outgoing>
+    </scriptTask>
+    <userTask id="T3_4" name="Approve runbook for L2 use">
+      <incoming>Flow_152</incoming>
+      <outgoing>Flow_153</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_RbOk" name="Runbook approved?" default="Flow_155">
+      <incoming>Flow_153</incoming>
+      <outgoing>Flow_154</outgoing>
+      <outgoing>Flow_155</outgoing>
+    </exclusiveGateway>
+    <callActivity id="CA_StdChange" name="Authorise as standard change" calledElement="Process_Change">
+      <incoming>Flow_154</incoming>
+      <outgoing>Flow_156</outgoing>
+    </callActivity>
+    <endEvent id="End_RbReady" name="Runbook available at L2">
+      <incoming>Flow_156</incoming>
+    </endEvent>
+    <endEvent id="End_RbNo" name="Runbook not approved">
+      <incoming>Flow_155</incoming>
+    </endEvent>
+    <startEvent id="Start_Daily" name="Daily">
+      <outgoing>Flow_157</outgoing>
+      <timerEventDefinition id="Start_Daily_def">
+        <timeCycle xsi:type="tFormalExpression">R/P1D</timeCycle>
+      </timerEventDefinition>
+    </startEvent>
+    <businessRuleTask id="T3_5" name="Detect recurring incident">
+      <incoming>Flow_157</incoming>
+      <outgoing>Flow_158</outgoing>
+    </businessRuleTask>
+    <exclusiveGateway id="GW_Recurring" name="Recurring incident?" default="Flow_160">
+      <incoming>Flow_158</incoming>
+      <outgoing>Flow_159</outgoing>
+      <outgoing>Flow_160</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_NoRec" name="No recurring incident">
+      <incoming>Flow_160</incoming>
+    </endEvent>
+    <serviceTask id="T3_6" name="Open problem record">
+      <incoming>Flow_159</incoming>
+      <outgoing>Flow_161</outgoing>
+    </serviceTask>
+    <userTask id="T3_7" name="Analyse root cause">
+      <incoming>Flow_161</incoming>
+      <outgoing>Flow_162</outgoing>
+    </userTask>
+    <userTask id="T3_8" name="Publish known error">
+      <incoming>Flow_162</incoming>
+      <outgoing>Flow_163</outgoing>
+    </userTask>
+    <endEvent id="End_KE" name="Known error published">
+      <incoming>Flow_163</incoming>
+    </endEvent>
+    <sequenceFlow id="Flow_151" name="" sourceRef="Start_Know" targetRef="T3_3" />
+    <sequenceFlow id="Flow_152" name="" sourceRef="T3_3" targetRef="T3_4" />
+    <sequenceFlow id="Flow_153" name="" sourceRef="T3_4" targetRef="GW_RbOk" />
+    <sequenceFlow id="Flow_154" name="yes" sourceRef="GW_RbOk" targetRef="CA_StdChange">
+      <conditionExpression xsi:type="tFormalExpression">${Runbook.approved == true}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_155" name="no" sourceRef="GW_RbOk" targetRef="End_RbNo" />
+    <sequenceFlow id="Flow_156" name="" sourceRef="CA_StdChange" targetRef="End_RbReady" />
+    <sequenceFlow id="Flow_157" name="" sourceRef="Start_Daily" targetRef="T3_5" />
+    <sequenceFlow id="Flow_158" name="" sourceRef="T3_5" targetRef="GW_Recurring" />
+    <sequenceFlow id="Flow_159" name="yes" sourceRef="GW_Recurring" targetRef="T3_6">
+      <conditionExpression xsi:type="tFormalExpression">${Incident.repeatCount &gt;= 5}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_160" name="no" sourceRef="GW_Recurring" targetRef="End_NoRec" />
+    <sequenceFlow id="Flow_161" name="" sourceRef="T3_6" targetRef="T3_7" />
+    <sequenceFlow id="Flow_162" name="" sourceRef="T3_7" targetRef="T3_8" />
+    <sequenceFlow id="Flow_163" name="" sourceRef="T3_8" targetRef="End_KE" />
+  </process>
+  <process id="Process_Vendor" name="Vendor case (L4)" isExecutable="false">
+    <laneSet id="LaneSet_Pool_Vendor">
+      <lane id="Lane_V_Eng" name="Engineers (L2/L3)">
+        <flowNodeRef>T4_3</flowNodeRef>
+        <flowNodeRef>T4_5</flowNodeRef>
+        <flowNodeRef>End_Fix</flowNodeRef>
+      </lane>
+      <lane id="Lane_V_Agents" name="AI agents and systems">
+        <flowNodeRef>Start_Ven</flowNodeRef>
+        <flowNodeRef>T4_1</flowNodeRef>
+        <flowNodeRef>GW_Line</flowNodeRef>
+        <flowNodeRef>T4_2</flowNodeRef>
+        <flowNodeRef>GW_MergeVen</flowNodeRef>
+        <flowNodeRef>T4_4</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_Ven" name="Vendor case needed">
+      <outgoing>Flow_164</outgoing>
+    </startEvent>
+    <scriptTask id="T4_1" name="Prepare vendor case with evidence">
+      <incoming>Flow_164</incoming>
+      <outgoing>Flow_165</outgoing>
+    </scriptTask>
+    <exclusiveGateway id="GW_Line" name="Service line?" default="Flow_166">
+      <incoming>Flow_165</incoming>
+      <outgoing>Flow_166</outgoing>
+      <outgoing>Flow_167</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="T4_2" name="Open vendor case">
+      <incoming>Flow_166</incoming>
+      <outgoing>Flow_168</outgoing>
+    </serviceTask>
+    <userTask id="T4_3" name="Escalate to DocFlow product team or capture vendor">
+      <incoming>Flow_167</incoming>
+      <outgoing>Flow_169</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_MergeVen" name="">
+      <incoming>Flow_168</incoming>
+      <incoming>Flow_169</incoming>
+      <outgoing>Flow_170</outgoing>
+    </exclusiveGateway>
+    <receiveTask id="T4_4" name="Receive vendor response" messageRef="Msg_4">
+      <incoming>Flow_170</incoming>
+      <outgoing>Flow_171</outgoing>
+    </receiveTask>
+    <userTask id="T4_5" name="Apply returned fix">
+      <incoming>Flow_171</incoming>
+      <outgoing>Flow_172</outgoing>
+    </userTask>
+    <endEvent id="End_Fix" name="Fix applied">
+      <incoming>Flow_172</incoming>
+    </endEvent>
+    <sequenceFlow id="Flow_164" name="" sourceRef="Start_Ven" targetRef="T4_1" />
+    <sequenceFlow id="Flow_165" name="" sourceRef="T4_1" targetRef="GW_Line" />
+    <sequenceFlow id="Flow_166" name="infrastructure" sourceRef="GW_Line" targetRef="T4_2" />
+    <sequenceFlow id="Flow_167" name="applications" sourceRef="GW_Line" targetRef="T4_3">
+      <conditionExpression xsi:type="tFormalExpression">${Ticket.line == 'apps'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_168" name="" sourceRef="T4_2" targetRef="GW_MergeVen" />
+    <sequenceFlow id="Flow_169" name="" sourceRef="T4_3" targetRef="GW_MergeVen" />
+    <sequenceFlow id="Flow_170" name="" sourceRef="GW_MergeVen" targetRef="T4_4" />
+    <sequenceFlow id="Flow_171" name="" sourceRef="T4_4" targetRef="T4_5" />
+    <sequenceFlow id="Flow_172" name="" sourceRef="T4_5" targetRef="End_Fix" />
+  </process>
+  <process id="Process_TimePool" name="Time-pool estimate approval (applications)" isExecutable="false">
+    <laneSet id="LaneSet_Pool_TimePool">
+      <lane id="Lane_T_SR" name="APP-SR-01/02">
+        <flowNodeRef>T2_4</flowNodeRef>
+        <flowNodeRef>GW_TP2</flowNodeRef>
+        <flowNodeRef>End_TPWithin</flowNodeRef>
+      </lane>
+      <lane id="Lane_T_Agents" name="AI agents and systems">
+        <flowNodeRef>Start_TP</flowNodeRef>
+        <flowNodeRef>T2_5</flowNodeRef>
+        <flowNodeRef>T2_6</flowNodeRef>
+        <flowNodeRef>End_TPDecision</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_TP" name="Time-pool request">
+      <outgoing>Flow_173</outgoing>
+    </startEvent>
+    <userTask id="T2_4" name="Estimate effort">
+      <incoming>Flow_173</incoming>
+      <outgoing>Flow_174</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_TP2" name="More than 2 days?" default="Flow_176">
+      <incoming>Flow_174</incoming>
+      <outgoing>Flow_175</outgoing>
+      <outgoing>Flow_176</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End_TPWithin" name="Estimate within the time pool">
+      <incoming>Flow_176</incoming>
+    </endEvent>
+    <serviceTask id="T2_5" name="Request client approval of estimate">
+      <incoming>Flow_175</incoming>
+      <outgoing>Flow_177</outgoing>
+    </serviceTask>
+    <receiveTask id="T2_6" name="Receive client decision (approve, reject, defer)" messageRef="Msg_6">
+      <incoming>Flow_177</incoming>
+      <outgoing>Flow_178</outgoing>
+    </receiveTask>
+    <endEvent id="End_TPDecision" name="Client decision recorded">
+      <incoming>Flow_178</incoming>
+    </endEvent>
+    <sequenceFlow id="Flow_173" name="" sourceRef="Start_TP" targetRef="T2_4" />
+    <sequenceFlow id="Flow_174" name="" sourceRef="T2_4" targetRef="GW_TP2" />
+    <sequenceFlow id="Flow_175" name="yes" sourceRef="GW_TP2" targetRef="T2_5">
+      <conditionExpression xsi:type="tFormalExpression">${Estimate.days &gt; 2}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_176" name="no" sourceRef="GW_TP2" targetRef="End_TPWithin" />
+    <sequenceFlow id="Flow_177" name="" sourceRef="T2_5" targetRef="T2_6" />
+    <sequenceFlow id="Flow_178" name="" sourceRef="T2_6" targetRef="End_TPDecision" />
+  </process>
+  <process id="Process_Governance" name="Service governance" isExecutable="false">
+    <laneSet id="LaneSet_Pool_Governance">
+      <lane id="Lane_G_SM" name="Service managers">
+        <flowNodeRef>TF_10</flowNodeRef>
+        <flowNodeRef>End_Report</flowNodeRef>
+        <flowNodeRef>Start_Flag</flowNodeRef>
+        <flowNodeRef>TE_3</flowNodeRef>
+        <flowNodeRef>End_Override</flowNodeRef>
+      </lane>
+      <lane id="Lane_G_Agents" name="AI agents and systems">
+        <flowNodeRef>Start_Month</flowNodeRef>
+        <flowNodeRef>TF_8</flowNodeRef>
+        <flowNodeRef>TF_9</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_Month" name="End of month">
+      <outgoing>Flow_179</outgoing>
+      <timerEventDefinition id="Start_Month_def">
+        <timeCycle xsi:type="tFormalExpression">R/P1M</timeCycle>
+      </timerEventDefinition>
+    </startEvent>
+    <serviceTask id="TF_8" name="Record effort against time pool">
+      <incoming>Flow_179</incoming>
+      <outgoing>Flow_180</outgoing>
+    </serviceTask>
+    <serviceTask id="TF_9" name="Generate monthly client report">
+      <incoming>Flow_180</incoming>
+      <outgoing>Flow_181</outgoing>
+    </serviceTask>
+    <userTask id="TF_10" name="Review monthly report and SLA indicators">
+      <incoming>Flow_181</incoming>
+      <outgoing>Flow_182</outgoing>
+    </userTask>
+    <endEvent id="End_Report" name="Monthly report sent">
+      <incoming>Flow_182</incoming>
+    </endEvent>
+    <startEvent id="Start_Flag" name="Agent action flagged">
+      <outgoing>Flow_183</outgoing>
+      <messageEventDefinition id="Start_Flag_def" messageRef="Msg_Flag" />
+    </startEvent>
+    <userTask id="TE_3" name="Override or stop agent">
+      <incoming>Flow_183</incoming>
+      <outgoing>Flow_184</outgoing>
+    </userTask>
+    <endEvent id="End_Override" name="Agent overridden or stopped">
+      <incoming>Flow_184</incoming>
+    </endEvent>
+    <sequenceFlow id="Flow_179" name="" sourceRef="Start_Month" targetRef="TF_8" />
+    <sequenceFlow id="Flow_180" name="" sourceRef="TF_8" targetRef="TF_9" />
+    <sequenceFlow id="Flow_181" name="" sourceRef="TF_9" targetRef="TF_10" />
+    <sequenceFlow id="Flow_182" name="" sourceRef="TF_10" targetRef="End_Report" />
+    <sequenceFlow id="Flow_183" name="" sourceRef="Start_Flag" targetRef="TE_3" />
+    <sequenceFlow id="Flow_184" name="" sourceRef="TE_3" targetRef="End_Override" />
+  </process>
+  <bpmndi:BPMNDiagram id="Diagram_TOBE">
+    <bpmndi:BPMNPlane id="Plane_TOBE" bpmnElement="Collab_TOBE">
+      <bpmndi:BPMNShape id="Pool_Main_di" bpmnElement="Pool_Main" isHorizontal="true">
+        <dc:Bounds x="220" y="60" width="6800" height="1440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_L1_di" bpmnElement="Lane_L1" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="60" width="6770" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Agents_di" bpmnElement="Lane_Agents" isHorizontal="true">
+        <dc:Bounds x="250" y="300" width="6770" height="400" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_L2_di" bpmnElement="Lane_L2" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="700" width="6770" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_L3_di" bpmnElement="Lane_L3" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="1140" width="6770" height="220" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_SM_di" bpmnElement="Lane_SM" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="1360" width="6770" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Alarm_di" bpmnElement="Start_Alarm">
+        <dc:Bounds x="317" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="285" y="353" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_3_di" bpmnElement="T1_3" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="385" y="360" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_AlarmSec_di" bpmnElement="GW_AlarmSec" isMarkerVisible="true">
+        <dc:Bounds x="535" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="510" y="428" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_SecAlarm_di" bpmnElement="End_SecAlarm">
+        <dc:Bounds x="542" y="307" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="439" y="312" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_AlarmWait_di" bpmnElement="GW_AlarmWait">
+        <dc:Bounds x="635" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="688" y="370" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ev_AlarmCleared_di" bpmnElement="Ev_AlarmCleared">
+        <dc:Bounds x="732" y="312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="700" y="350" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_AlarmCleared_di" bpmnElement="End_AlarmCleared">
+        <dc:Bounds x="842" y="312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="810" y="350" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ev_AlarmWindow_di" bpmnElement="Ev_AlarmWindow">
+        <dc:Bounds x="732" y="447" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="700" y="418" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Request_di" bpmnElement="Start_Request">
+        <dc:Bounds x="317" y="502" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="285" y="540" width="100" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeIntake_di" bpmnElement="GW_MergeIntake" isMarkerVisible="true">
+        <dc:Bounds x="775" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_2_di" bpmnElement="T1_2" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="855" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeTriageIn_di" bpmnElement="GW_MergeTriageIn" isMarkerVisible="true">
+        <dc:Bounds x="995" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_4_di" bpmnElement="T1_4" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="1075" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_5_di" bpmnElement="T1_5" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="1225" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Form_di" bpmnElement="GW_Form" isMarkerVisible="true">
+        <dc:Bounds x="1385" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1360" y="465" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_6_di" bpmnElement="T1_6" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="1355" y="600" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_7_di" bpmnElement="T1_7">
+        <dc:Bounds x="1495" y="600" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_TriageReview_di" bpmnElement="GW_TriageReview" isMarkerVisible="true">
+        <dc:Bounds x="1515" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1490" y="548" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeClassify_di" bpmnElement="GW_MergeClassify" isMarkerVisible="true">
+        <dc:Bounds x="1565" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_8_di" bpmnElement="T1_8" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1635" y="90" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_9_di" bpmnElement="T1_9" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1635" y="190" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeTriage_di" bpmnElement="GW_MergeTriage" isMarkerVisible="true">
+        <dc:Bounds x="1795" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Security_di" bpmnElement="GW_Security" isMarkerVisible="true">
+        <dc:Bounds x="1895" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1870" y="548" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_SecTriage_di" bpmnElement="End_SecTriage">
+        <dc:Bounds x="1902" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1941" y="387" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_10_di" bpmnElement="T1_10" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="1985" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_12_di" bpmnElement="T1_12" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="2135" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Scope_di" bpmnElement="GW_Scope" isMarkerVisible="true">
+        <dc:Bounds x="2295" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2348" y="546" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Internal_di" bpmnElement="End_Internal">
+        <dc:Bounds x="2302" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2341" y="387" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_OutOfScope_di" bpmnElement="End_OutOfScope">
+        <dc:Bounds x="2302" y="622" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2341" y="627" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_15_di" bpmnElement="T1_15" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="2385" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_OnCall_di" bpmnElement="GW_OnCall" isMarkerVisible="true">
+        <dc:Bounds x="2545" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2520" y="548" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_16_di" bpmnElement="T1_16" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="2625" y="360" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeOnCall_di" bpmnElement="GW_MergeOnCall" isMarkerVisible="true">
+        <dc:Bounds x="2775" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ReqType_di" bpmnElement="GW_ReqType" isMarkerVisible="true">
+        <dc:Bounds x="2895" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2948" y="546" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_13_di" bpmnElement="T1_13" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="2985" y="360" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_TimePool_di" bpmnElement="CA_TimePool">
+        <dc:Bounds x="2985" y="600" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_TPOk_di" bpmnElement="GW_TPOk" isMarkerVisible="true">
+        <dc:Bounds x="3145" y="615" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3120" y="668" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_TPRejected_di" bpmnElement="End_TPRejected">
+        <dc:Bounds x="3272" y="622" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3240" y="660" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeEvidence_di" bpmnElement="GW_MergeEvidence" isMarkerVisible="true">
+        <dc:Bounds x="3255" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_11_di" bpmnElement="T1_11" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="3345" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_1_di" bpmnElement="T2_1" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="3495" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeFind_di" bpmnElement="GW_MergeFind" isMarkerVisible="true">
+        <dc:Bounds x="3655" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_14_di" bpmnElement="T1_14" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="3745" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Level_di" bpmnElement="GW_Level" isMarkerVisible="true">
+        <dc:Bounds x="3895" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3870" y="465" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeL3_di" bpmnElement="GW_MergeL3" isMarkerVisible="true">
+        <dc:Bounds x="3895" y="615" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_2_di" bpmnElement="T3_2" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="3995" y="600" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_2_di" bpmnElement="T2_2" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="4245" y="720" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_15_di" bpmnElement="T2_15" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="4405" y="1390" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeClaim_di" bpmnElement="GW_MergeClaim" isMarkerVisible="true">
+        <dc:Bounds x="4435" y="735" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Match_di" bpmnElement="GW_Match" isMarkerVisible="true">
+        <dc:Bounds x="4545" y="735" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4520" y="705" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_3_di" bpmnElement="T2_3" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="4645" y="720" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Approved_di" bpmnElement="GW_Approved" isMarkerVisible="true">
+        <dc:Bounds x="4815" y="735" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4868" y="786" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ApplyBy_di" bpmnElement="GW_ApplyBy" isMarkerVisible="true">
+        <dc:Bounds x="4915" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4815" y="468" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_7_di" bpmnElement="T2_7" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="5055" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_SecE4_di" bpmnElement="End_SecE4">
+        <dc:Bounds x="5052" y="594" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5090" y="567" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_8_di" bpmnElement="T2_8" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="5055" y="360" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_9_di" bpmnElement="T2_9">
+        <dc:Bounds x="5205" y="360" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeResolved_di" bpmnElement="GW_MergeResolved" isMarkerVisible="true">
+        <dc:Bounds x="5455" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeManual_di" bpmnElement="GW_MergeManual" isMarkerVisible="true">
+        <dc:Bounds x="4815" y="835" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_10_di" bpmnElement="T2_10" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="4915" y="820" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ResStatus_di" bpmnElement="GW_ResStatus" isMarkerVisible="true">
+        <dc:Bounds x="5085" y="835" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5138" y="886" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_WaitFor_di" bpmnElement="GW_WaitFor" isMarkerVisible="true">
+        <dc:Bounds x="5085" y="935" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4985" y="908" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_11_di" bpmnElement="T2_11">
+        <dc:Bounds x="5185" y="920" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_VendorL2_di" bpmnElement="CA_VendorL2">
+        <dc:Bounds x="5055" y="1020" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeEsc_di" bpmnElement="GW_MergeEsc" isMarkerVisible="true">
+        <dc:Bounds x="5205" y="615" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_13_di" bpmnElement="T2_13" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="5295" y="600" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_1_di" bpmnElement="T3_1" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="4145" y="1170" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_L3Out_di" bpmnElement="GW_L3Out" isMarkerVisible="true">
+        <dc:Bounds x="4345" y="1185" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4320" y="1155" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ev_ToKnowledge_di" bpmnElement="Ev_ToKnowledge">
+        <dc:Bounds x="4522" y="1192" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4490" y="1163" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_VendorL3_di" bpmnElement="CA_VendorL3">
+        <dc:Bounds x="4315" y="1260" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_12_di" bpmnElement="T2_12" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="5555" y="720" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Restored_di" bpmnElement="GW_Restored" isMarkerVisible="true">
+        <dc:Bounds x="5715" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5690" y="465" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeMark_di" bpmnElement="GW_MergeMark" isMarkerVisible="true">
+        <dc:Bounds x="5835" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TF_1_di" bpmnElement="TF_1" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="5925" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ClientAnswer_di" bpmnElement="GW_ClientAnswer">
+        <dc:Bounds x="6085" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="6060" y="548" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TF_3_di" bpmnElement="TF_3">
+        <dc:Bounds x="6185" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TF_2_di" bpmnElement="TF_2" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="6185" y="600" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Reminder_di" bpmnElement="End_Reminder">
+        <dc:Bounds x="6092" y="622" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="6060" y="660" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ev_7Days_di" bpmnElement="Ev_7Days">
+        <dc:Bounds x="6222" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="6190" y="353" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Accepted_di" bpmnElement="GW_Accepted" isMarkerVisible="true">
+        <dc:Bounds x="6345" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="6320" y="465" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TF_5_di" bpmnElement="TF_5" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="6315" y="600" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeClose_di" bpmnElement="GW_MergeClose" isMarkerVisible="true">
+        <dc:Bounds x="6485" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TF_6_di" bpmnElement="TF_6" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="6575" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TF_7_di" bpmnElement="TF_7" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="6725" y="480" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Closed_di" bpmnElement="End_Closed">
+        <dc:Bounds x="6892" y="502" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="6860" y="540" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeRework_di" bpmnElement="GW_MergeRework" isMarkerVisible="true">
+        <dc:Bounds x="5715" y="935" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ReworkLevel_di" bpmnElement="GW_ReworkLevel" isMarkerVisible="true">
+        <dc:Bounds x="5715" y="1035" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5768" y="1086" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Be_TriageErr_di" bpmnElement="Be_TriageErr" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="1112" y="462" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1015" y="467" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Be_FormErr_di" bpmnElement="Be_FormErr" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="1297" y="462" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1200" y="467" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Be_FindErr_di" bpmnElement="Be_FindErr" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="3562" y="542" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3464" y="576" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Be_Unclaimed_di" bpmnElement="Be_Unclaimed">
+        <dc:Bounds x="4262" y="782" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4158" y="816" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Be_AutoSec_di" bpmnElement="Be_AutoSec" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="5052" y="542" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4958" y="576" width="81" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Be_MaxL2_di" bpmnElement="Be_MaxL2">
+        <dc:Bounds x="4972" y="802" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5011" y="807" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Be_Reminder_di" bpmnElement="Be_Reminder">
+        <dc:Bounds x="6222" y="542" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="6260" y="565" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_001_di" bpmnElement="Flow_001">
+        <di:waypoint x="353" y="400" />
+        <di:waypoint x="385" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_002_di" bpmnElement="Flow_002">
+        <di:waypoint x="495" y="400" />
+        <di:waypoint x="535" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_003_di" bpmnElement="Flow_003">
+        <di:waypoint x="560" y="375" />
+        <di:waypoint x="560" y="343" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="565" y="357" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_004_di" bpmnElement="Flow_004">
+        <di:waypoint x="585" y="400" />
+        <di:waypoint x="635" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="591" y="383" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_005_di" bpmnElement="Flow_005">
+        <di:waypoint x="660" y="375" />
+        <di:waypoint x="660" y="330" />
+        <di:waypoint x="732" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_007_di" bpmnElement="Flow_007">
+        <di:waypoint x="660" y="425" />
+        <di:waypoint x="660" y="465" />
+        <di:waypoint x="732" y="465" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_006_di" bpmnElement="Flow_006">
+        <di:waypoint x="768" y="330" />
+        <di:waypoint x="842" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_008_di" bpmnElement="Flow_008">
+        <di:waypoint x="768" y="465" />
+        <di:waypoint x="800" y="465" />
+        <di:waypoint x="800" y="495" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_009_di" bpmnElement="Flow_009">
+        <di:waypoint x="353" y="520" />
+        <di:waypoint x="775" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_010_di" bpmnElement="Flow_010">
+        <di:waypoint x="825" y="520" />
+        <di:waypoint x="855" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_011_di" bpmnElement="Flow_011">
+        <di:waypoint x="965" y="520" />
+        <di:waypoint x="995" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_017_di" bpmnElement="Flow_017">
+        <di:waypoint x="1550" y="680" />
+        <di:waypoint x="1550" y="690" />
+        <di:waypoint x="1020" y="690" />
+        <di:waypoint x="1020" y="545" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_012_di" bpmnElement="Flow_012">
+        <di:waypoint x="1045" y="520" />
+        <di:waypoint x="1075" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_013_di" bpmnElement="Flow_013">
+        <di:waypoint x="1185" y="520" />
+        <di:waypoint x="1225" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_014_di" bpmnElement="Flow_014">
+        <di:waypoint x="1335" y="520" />
+        <di:waypoint x="1385" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_015_di" bpmnElement="Flow_015">
+        <di:waypoint x="1410" y="545" />
+        <di:waypoint x="1410" y="600" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1387" y="549" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_018_di" bpmnElement="Flow_018">
+        <di:waypoint x="1435" y="520" />
+        <di:waypoint x="1515" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1441" y="503" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_016_di" bpmnElement="Flow_016">
+        <di:waypoint x="1465" y="640" />
+        <di:waypoint x="1495" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_019_di" bpmnElement="Flow_019">
+        <di:waypoint x="1540" y="495" />
+        <di:waypoint x="1540" y="130" />
+        <di:waypoint x="1635" y="130" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1545" y="306" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_020_di" bpmnElement="Flow_020">
+        <di:waypoint x="1565" y="520" />
+        <di:waypoint x="1590" y="520" />
+        <di:waypoint x="1590" y="255" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1571" y="503" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_021_di" bpmnElement="Flow_021">
+        <di:waypoint x="1130" y="462" />
+        <di:waypoint x="1130" y="230" />
+        <di:waypoint x="1565" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_022_di" bpmnElement="Flow_022">
+        <di:waypoint x="1315" y="462" />
+        <di:waypoint x="1315" y="210" />
+        <di:waypoint x="1535" y="210" />
+        <di:waypoint x="1535" y="230" />
+        <di:waypoint x="1565" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_023_di" bpmnElement="Flow_023">
+        <di:waypoint x="1615" y="230" />
+        <di:waypoint x="1635" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_024_di" bpmnElement="Flow_024">
+        <di:waypoint x="1745" y="130" />
+        <di:waypoint x="1820" y="130" />
+        <di:waypoint x="1820" y="495" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_025_di" bpmnElement="Flow_025">
+        <di:waypoint x="1745" y="230" />
+        <di:waypoint x="1770" y="230" />
+        <di:waypoint x="1770" y="520" />
+        <di:waypoint x="1795" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_026_di" bpmnElement="Flow_026">
+        <di:waypoint x="1845" y="520" />
+        <di:waypoint x="1895" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_027_di" bpmnElement="Flow_027">
+        <di:waypoint x="1920" y="495" />
+        <di:waypoint x="1920" y="418" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1925" y="477" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_028_di" bpmnElement="Flow_028">
+        <di:waypoint x="1945" y="520" />
+        <di:waypoint x="1985" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1951" y="503" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_029_di" bpmnElement="Flow_029">
+        <di:waypoint x="2095" y="520" />
+        <di:waypoint x="2135" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_030_di" bpmnElement="Flow_030">
+        <di:waypoint x="2245" y="520" />
+        <di:waypoint x="2295" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_031_di" bpmnElement="Flow_031">
+        <di:waypoint x="2320" y="495" />
+        <di:waypoint x="2320" y="418" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2325" y="477" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_032_di" bpmnElement="Flow_032">
+        <di:waypoint x="2320" y="545" />
+        <di:waypoint x="2320" y="622" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2227" y="549" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_033_di" bpmnElement="Flow_033">
+        <di:waypoint x="2345" y="520" />
+        <di:waypoint x="2385" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2351" y="503" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_034_di" bpmnElement="Flow_034">
+        <di:waypoint x="2495" y="520" />
+        <di:waypoint x="2545" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_035_di" bpmnElement="Flow_035">
+        <di:waypoint x="2570" y="495" />
+        <di:waypoint x="2570" y="400" />
+        <di:waypoint x="2625" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2575" y="440" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_036_di" bpmnElement="Flow_036">
+        <di:waypoint x="2595" y="520" />
+        <di:waypoint x="2775" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2601" y="503" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_037_di" bpmnElement="Flow_037">
+        <di:waypoint x="2735" y="400" />
+        <di:waypoint x="2800" y="400" />
+        <di:waypoint x="2800" y="495" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_038_di" bpmnElement="Flow_038">
+        <di:waypoint x="2825" y="520" />
+        <di:waypoint x="2895" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_039_di" bpmnElement="Flow_039">
+        <di:waypoint x="2920" y="495" />
+        <di:waypoint x="2920" y="400" />
+        <di:waypoint x="2985" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2925" y="440" width="116" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_040_di" bpmnElement="Flow_040">
+        <di:waypoint x="2920" y="545" />
+        <di:waypoint x="2920" y="640" />
+        <di:waypoint x="2985" y="640" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2925" y="586" width="67" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_041_di" bpmnElement="Flow_041">
+        <di:waypoint x="2945" y="520" />
+        <di:waypoint x="3255" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2951" y="503" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_091_di" bpmnElement="Flow_091">
+        <di:waypoint x="3095" y="400" />
+        <di:waypoint x="3120" y="400" />
+        <di:waypoint x="3120" y="318" />
+        <di:waypoint x="5860" y="318" />
+        <di:waypoint x="5860" y="495" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_042_di" bpmnElement="Flow_042">
+        <di:waypoint x="3095" y="640" />
+        <di:waypoint x="3145" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_043_di" bpmnElement="Flow_043">
+        <di:waypoint x="3170" y="615" />
+        <di:waypoint x="3170" y="585" />
+        <di:waypoint x="3280" y="585" />
+        <di:waypoint x="3280" y="545" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3175" y="593" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_044_di" bpmnElement="Flow_044">
+        <di:waypoint x="3195" y="640" />
+        <di:waypoint x="3272" y="640" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3201" y="623" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_045_di" bpmnElement="Flow_045">
+        <di:waypoint x="3305" y="520" />
+        <di:waypoint x="3345" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_046_di" bpmnElement="Flow_046">
+        <di:waypoint x="3455" y="520" />
+        <di:waypoint x="3495" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_047_di" bpmnElement="Flow_047">
+        <di:waypoint x="3605" y="520" />
+        <di:waypoint x="3655" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_048_di" bpmnElement="Flow_048">
+        <di:waypoint x="3580" y="578" />
+        <di:waypoint x="3580" y="625" />
+        <di:waypoint x="3680" y="625" />
+        <di:waypoint x="3680" y="545" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_049_di" bpmnElement="Flow_049">
+        <di:waypoint x="3705" y="520" />
+        <di:waypoint x="3745" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_050_di" bpmnElement="Flow_050">
+        <di:waypoint x="3855" y="520" />
+        <di:waypoint x="3895" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_051_di" bpmnElement="Flow_051">
+        <di:waypoint x="3920" y="545" />
+        <di:waypoint x="3920" y="615" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3897" y="549" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_053_di" bpmnElement="Flow_053">
+        <di:waypoint x="3945" y="520" />
+        <di:waypoint x="4220" y="520" />
+        <di:waypoint x="4220" y="760" />
+        <di:waypoint x="4245" y="760" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3951" y="503" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_080_di" bpmnElement="Flow_080">
+        <di:waypoint x="5350" y="680" />
+        <di:waypoint x="5350" y="690" />
+        <di:waypoint x="3920" y="690" />
+        <di:waypoint x="3920" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_086_di" bpmnElement="Flow_086">
+        <di:waypoint x="4315" y="1300" />
+        <di:waypoint x="3880" y="1300" />
+        <di:waypoint x="3880" y="640" />
+        <di:waypoint x="3895" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_108_di" bpmnElement="Flow_108">
+        <di:waypoint x="5740" y="1085" />
+        <di:waypoint x="5740" y="1345" />
+        <di:waypoint x="3880" y="1345" />
+        <di:waypoint x="3880" y="640" />
+        <di:waypoint x="3895" y="640" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5717" y="1208" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_052_di" bpmnElement="Flow_052">
+        <di:waypoint x="3945" y="640" />
+        <di:waypoint x="3995" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_081_di" bpmnElement="Flow_081">
+        <di:waypoint x="4105" y="640" />
+        <di:waypoint x="4130" y="640" />
+        <di:waypoint x="4130" y="1210" />
+        <di:waypoint x="4145" y="1210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_054_di" bpmnElement="Flow_054">
+        <di:waypoint x="4355" y="760" />
+        <di:waypoint x="4435" y="760" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_055_di" bpmnElement="Flow_055">
+        <di:waypoint x="4280" y="818" />
+        <di:waypoint x="4280" y="1430" />
+        <di:waypoint x="4405" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_056_di" bpmnElement="Flow_056">
+        <di:waypoint x="4460" y="1390" />
+        <di:waypoint x="4460" y="785" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_057_di" bpmnElement="Flow_057">
+        <di:waypoint x="4485" y="760" />
+        <di:waypoint x="4545" y="760" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_058_di" bpmnElement="Flow_058">
+        <di:waypoint x="4595" y="760" />
+        <di:waypoint x="4645" y="760" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4601" y="743" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_067_di" bpmnElement="Flow_067">
+        <di:waypoint x="4570" y="785" />
+        <di:waypoint x="4570" y="860" />
+        <di:waypoint x="4815" y="860" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4575" y="816" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_059_di" bpmnElement="Flow_059">
+        <di:waypoint x="4755" y="760" />
+        <di:waypoint x="4815" y="760" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_060_di" bpmnElement="Flow_060">
+        <di:waypoint x="4840" y="735" />
+        <di:waypoint x="4840" y="520" />
+        <di:waypoint x="4915" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4845" y="620" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_068_di" bpmnElement="Flow_068">
+        <di:waypoint x="4840" y="785" />
+        <di:waypoint x="4840" y="835" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4817" y="789" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_061_di" bpmnElement="Flow_061">
+        <di:waypoint x="4965" y="520" />
+        <di:waypoint x="5055" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4971" y="503" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_062_di" bpmnElement="Flow_062">
+        <di:waypoint x="4940" y="495" />
+        <di:waypoint x="4940" y="400" />
+        <di:waypoint x="5055" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4945" y="440" width="53" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_065_di" bpmnElement="Flow_065">
+        <di:waypoint x="5165" y="520" />
+        <di:waypoint x="5455" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_066_di" bpmnElement="Flow_066">
+        <di:waypoint x="5070" y="578" />
+        <di:waypoint x="5070" y="594" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_063_di" bpmnElement="Flow_063">
+        <di:waypoint x="5165" y="400" />
+        <di:waypoint x="5205" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_064_di" bpmnElement="Flow_064">
+        <di:waypoint x="5315" y="400" />
+        <di:waypoint x="5480" y="400" />
+        <di:waypoint x="5480" y="495" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_071_di" bpmnElement="Flow_071">
+        <di:waypoint x="5135" y="860" />
+        <di:waypoint x="5480" y="860" />
+        <di:waypoint x="5480" y="545" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5141" y="843" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_085_di" bpmnElement="Flow_085">
+        <di:waypoint x="4558" y="1210" />
+        <di:waypoint x="5480" y="1210" />
+        <di:waypoint x="5480" y="545" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_087_di" bpmnElement="Flow_087">
+        <di:waypoint x="5505" y="520" />
+        <di:waypoint x="5530" y="520" />
+        <di:waypoint x="5530" y="760" />
+        <di:waypoint x="5555" y="760" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_076_di" bpmnElement="Flow_076">
+        <di:waypoint x="5240" y="1000" />
+        <di:waypoint x="5240" y="1012" />
+        <di:waypoint x="4840" y="1012" />
+        <di:waypoint x="4840" y="885" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_077_di" bpmnElement="Flow_077">
+        <di:waypoint x="5055" y="1060" />
+        <di:waypoint x="4840" y="1060" />
+        <di:waypoint x="4840" y="885" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_107_di" bpmnElement="Flow_107">
+        <di:waypoint x="5715" y="1060" />
+        <di:waypoint x="5670" y="1060" />
+        <di:waypoint x="5670" y="1118" />
+        <di:waypoint x="4840" y="1118" />
+        <di:waypoint x="4840" y="885" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5691" y="1043" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_069_di" bpmnElement="Flow_069">
+        <di:waypoint x="4865" y="860" />
+        <di:waypoint x="4915" y="860" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_070_di" bpmnElement="Flow_070">
+        <di:waypoint x="5025" y="860" />
+        <di:waypoint x="5085" y="860" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_072_di" bpmnElement="Flow_072">
+        <di:waypoint x="5110" y="835" />
+        <di:waypoint x="5110" y="710" />
+        <di:waypoint x="5230" y="710" />
+        <di:waypoint x="5230" y="665" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5115" y="766" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_073_di" bpmnElement="Flow_073">
+        <di:waypoint x="5110" y="885" />
+        <di:waypoint x="5110" y="935" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5052" y="889" width="53" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_074_di" bpmnElement="Flow_074">
+        <di:waypoint x="5135" y="960" />
+        <di:waypoint x="5185" y="960" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5141" y="943" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_075_di" bpmnElement="Flow_075">
+        <di:waypoint x="5110" y="985" />
+        <di:waypoint x="5110" y="1020" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5059" y="989" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_078_di" bpmnElement="Flow_078">
+        <di:waypoint x="4990" y="802" />
+        <di:waypoint x="4990" y="640" />
+        <di:waypoint x="5205" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_079_di" bpmnElement="Flow_079">
+        <di:waypoint x="5255" y="640" />
+        <di:waypoint x="5295" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_082_di" bpmnElement="Flow_082">
+        <di:waypoint x="4255" y="1210" />
+        <di:waypoint x="4345" y="1210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_083_di" bpmnElement="Flow_083">
+        <di:waypoint x="4395" y="1210" />
+        <di:waypoint x="4522" y="1210" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4401" y="1193" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_084_di" bpmnElement="Flow_084">
+        <di:waypoint x="4370" y="1235" />
+        <di:waypoint x="4370" y="1260" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4319" y="1239" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_088_di" bpmnElement="Flow_088">
+        <di:waypoint x="5665" y="760" />
+        <di:waypoint x="5690" y="760" />
+        <di:waypoint x="5690" y="520" />
+        <di:waypoint x="5715" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_089_di" bpmnElement="Flow_089">
+        <di:waypoint x="5765" y="520" />
+        <di:waypoint x="5835" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5771" y="503" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_090_di" bpmnElement="Flow_090">
+        <di:waypoint x="5740" y="545" />
+        <di:waypoint x="5740" y="935" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5717" y="549" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_092_di" bpmnElement="Flow_092">
+        <di:waypoint x="5885" y="520" />
+        <di:waypoint x="5925" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_093_di" bpmnElement="Flow_093">
+        <di:waypoint x="6035" y="520" />
+        <di:waypoint x="6085" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_094_di" bpmnElement="Flow_094">
+        <di:waypoint x="6135" y="520" />
+        <di:waypoint x="6185" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_095_di" bpmnElement="Flow_095">
+        <di:waypoint x="6110" y="495" />
+        <di:waypoint x="6110" y="400" />
+        <di:waypoint x="6222" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_098_di" bpmnElement="Flow_098">
+        <di:waypoint x="6295" y="520" />
+        <di:waypoint x="6345" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_096_di" bpmnElement="Flow_096">
+        <di:waypoint x="6240" y="578" />
+        <di:waypoint x="6240" y="600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_097_di" bpmnElement="Flow_097">
+        <di:waypoint x="6185" y="640" />
+        <di:waypoint x="6128" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_102_di" bpmnElement="Flow_102">
+        <di:waypoint x="6258" y="400" />
+        <di:waypoint x="6510" y="400" />
+        <di:waypoint x="6510" y="495" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_099_di" bpmnElement="Flow_099">
+        <di:waypoint x="6395" y="520" />
+        <di:waypoint x="6485" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="6401" y="503" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_100_di" bpmnElement="Flow_100">
+        <di:waypoint x="6370" y="545" />
+        <di:waypoint x="6370" y="600" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="6347" y="549" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_101_di" bpmnElement="Flow_101">
+        <di:waypoint x="6370" y="680" />
+        <di:waypoint x="6370" y="960" />
+        <di:waypoint x="5765" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_103_di" bpmnElement="Flow_103">
+        <di:waypoint x="6535" y="520" />
+        <di:waypoint x="6575" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_104_di" bpmnElement="Flow_104">
+        <di:waypoint x="6685" y="520" />
+        <di:waypoint x="6725" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_105_di" bpmnElement="Flow_105">
+        <di:waypoint x="6835" y="520" />
+        <di:waypoint x="6892" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_106_di" bpmnElement="Flow_106">
+        <di:waypoint x="5740" y="985" />
+        <di:waypoint x="5740" y="1035" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Security_di" bpmnElement="Pool_Security" isHorizontal="true">
+        <dc:Bounds x="220" y="1620" width="1810" height="560" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_S_Agents_di" bpmnElement="Lane_S_Agents" isHorizontal="true">
+        <dc:Bounds x="250" y="1620" width="1780" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_S_Analyst_di" bpmnElement="Lane_S_Analyst" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="1780" width="1780" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_S_CISO_di" bpmnElement="Lane_S_CISO" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="1920" width="1780" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_S_AM_di" bpmnElement="Lane_S_AM" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="2060" width="1780" height="120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Sec_di" bpmnElement="Start_Sec">
+        <dc:Bounds x="332" y="1682" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="300" y="1720" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TS_1_di" bpmnElement="TS_1" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="405" y="1660" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeS2_di" bpmnElement="GW_MergeS2" isMarkerVisible="true">
+        <dc:Bounds x="435" y="1825" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TS_2_di" bpmnElement="TS_2" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="545" y="1810" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Significant_di" bpmnElement="GW_Significant" isMarkerVisible="true">
+        <dc:Bounds x="705" y="1825" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="680" y="1878" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_NotSig_di" bpmnElement="End_NotSig">
+        <dc:Bounds x="822" y="1832" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="790" y="1870" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TS_3_di" bpmnElement="TS_3" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="795" y="1660" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TS_4_di" bpmnElement="TS_4" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="995" y="1950" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_SplitS_di" bpmnElement="GW_SplitS">
+        <dc:Bounds x="1165" y="1965" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TS_5_di" bpmnElement="TS_5" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1265" y="1950" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TS_6_di" bpmnElement="TS_6" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1415" y="1950" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TS_7_di" bpmnElement="TS_7" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1345" y="2080" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TS_8_di" bpmnElement="TS_8" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1345" y="1810" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_JoinS_di" bpmnElement="GW_JoinS">
+        <dc:Bounds x="1595" y="1965" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TS_9_di" bpmnElement="TS_9" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1705" y="1950" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_SecClosed_di" bpmnElement="End_SecClosed">
+        <dc:Bounds x="1882" y="1972" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1850" y="2010" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Be_S1Err_di" bpmnElement="Be_S1Err" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="402" y="1722" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="446" y="1745" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_109_di" bpmnElement="Flow_109">
+        <di:waypoint x="368" y="1700" />
+        <di:waypoint x="405" y="1700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_110_di" bpmnElement="Flow_110">
+        <di:waypoint x="460" y="1740" />
+        <di:waypoint x="460" y="1825" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_111_di" bpmnElement="Flow_111">
+        <di:waypoint x="420" y="1758" />
+        <di:waypoint x="420" y="1850" />
+        <di:waypoint x="435" y="1850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_112_di" bpmnElement="Flow_112">
+        <di:waypoint x="485" y="1850" />
+        <di:waypoint x="545" y="1850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_113_di" bpmnElement="Flow_113">
+        <di:waypoint x="655" y="1850" />
+        <di:waypoint x="705" y="1850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_114_di" bpmnElement="Flow_114">
+        <di:waypoint x="730" y="1825" />
+        <di:waypoint x="730" y="1700" />
+        <di:waypoint x="795" y="1700" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="735" y="1756" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_115_di" bpmnElement="Flow_115">
+        <di:waypoint x="755" y="1850" />
+        <di:waypoint x="822" y="1850" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="761" y="1833" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_116_di" bpmnElement="Flow_116">
+        <di:waypoint x="905" y="1700" />
+        <di:waypoint x="970" y="1700" />
+        <di:waypoint x="970" y="1990" />
+        <di:waypoint x="995" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_117_di" bpmnElement="Flow_117">
+        <di:waypoint x="1105" y="1990" />
+        <di:waypoint x="1165" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_118_di" bpmnElement="Flow_118">
+        <di:waypoint x="1215" y="1990" />
+        <di:waypoint x="1265" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_119_di" bpmnElement="Flow_119">
+        <di:waypoint x="1190" y="1965" />
+        <di:waypoint x="1190" y="1850" />
+        <di:waypoint x="1345" y="1850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_120_di" bpmnElement="Flow_120">
+        <di:waypoint x="1190" y="2015" />
+        <di:waypoint x="1190" y="2120" />
+        <di:waypoint x="1345" y="2120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_121_di" bpmnElement="Flow_121">
+        <di:waypoint x="1375" y="1990" />
+        <di:waypoint x="1415" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_122_di" bpmnElement="Flow_122">
+        <di:waypoint x="1525" y="1990" />
+        <di:waypoint x="1595" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_124_di" bpmnElement="Flow_124">
+        <di:waypoint x="1455" y="2120" />
+        <di:waypoint x="1620" y="2120" />
+        <di:waypoint x="1620" y="2015" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_123_di" bpmnElement="Flow_123">
+        <di:waypoint x="1455" y="1850" />
+        <di:waypoint x="1620" y="1850" />
+        <di:waypoint x="1620" y="1965" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_125_di" bpmnElement="Flow_125">
+        <di:waypoint x="1645" y="1990" />
+        <di:waypoint x="1705" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_126_di" bpmnElement="Flow_126">
+        <di:waypoint x="1815" y="1990" />
+        <di:waypoint x="1882" y="1990" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Change_di" bpmnElement="Pool_Change" isHorizontal="true">
+        <dc:Bounds x="220" y="2240" width="2420" height="550" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_C_Agents_di" bpmnElement="Lane_C_Agents" isHorizontal="true">
+        <dc:Bounds x="250" y="2240" width="2390" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_C_SM_di" bpmnElement="Lane_C_SM" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="2410" width="2390" height="130" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_C_CAB_di" bpmnElement="Lane_C_CAB" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="2540" width="2390" height="120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_C_Eng_di" bpmnElement="Lane_C_Eng" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="2660" width="2390" height="130" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Chg_di" bpmnElement="Start_Chg">
+        <dc:Bounds x="332" y="2312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="300" y="2350" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TC_1_di" bpmnElement="TC_1" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="405" y="2290" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TC_2_di" bpmnElement="TC_2" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="555" y="2290" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Path_di" bpmnElement="GW_Path" isMarkerVisible="true">
+        <dc:Bounds x="715" y="2305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="690" y="2275" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TC_3_di" bpmnElement="TC_3" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="845" y="2435" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TC_4_di" bpmnElement="TC_4" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="845" y="2560" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeAppr_di" bpmnElement="GW_MergeAppr" isMarkerVisible="true">
+        <dc:Bounds x="1015" y="2305" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ChgApproved_di" bpmnElement="GW_ChgApproved" isMarkerVisible="true">
+        <dc:Bounds x="1135" y="2305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1110" y="2275" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ChgRejected_di" bpmnElement="End_ChgRejected">
+        <dc:Bounds x="1142" y="2457" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1110" y="2495" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ChgType_di" bpmnElement="GW_ChgType" isMarkerVisible="true">
+        <dc:Bounds x="1255" y="2305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1230" y="2275" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_StdAuth_di" bpmnElement="End_StdAuth">
+        <dc:Bounds x="1262" y="2457" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1230" y="2495" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ClientNeeded_di" bpmnElement="GW_ClientNeeded" isMarkerVisible="true">
+        <dc:Bounds x="1385" y="2305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1360" y="2358" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TC_5_di" bpmnElement="TC_5">
+        <dc:Bounds x="1475" y="2290" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ClientOk_di" bpmnElement="GW_ClientOk" isMarkerVisible="true">
+        <dc:Bounds x="1635" y="2305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1610" y="2275" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ClientRej_di" bpmnElement="End_ClientRej">
+        <dc:Bounds x="1642" y="2457" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1610" y="2495" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeSched_di" bpmnElement="GW_MergeSched" isMarkerVisible="true">
+        <dc:Bounds x="1755" y="2305" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TC_6_di" bpmnElement="TC_6" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="1845" y="2290" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ev_Window_di" bpmnElement="Ev_Window">
+        <dc:Bounds x="2002" y="2312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1970" y="2350" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TC_7_di" bpmnElement="TC_7" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="2095" y="2685" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TC_8_di" bpmnElement="TC_8" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="2245" y="2685" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Success_di" bpmnElement="GW_Success" isMarkerVisible="true">
+        <dc:Bounds x="2405" y="2700" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2380" y="2753" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Implemented_di" bpmnElement="End_Implemented">
+        <dc:Bounds x="2522" y="2707" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2490" y="2745" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_RolledBack_di" bpmnElement="End_RolledBack">
+        <dc:Bounds x="2522" y="2582" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2490" y="2553" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_127_di" bpmnElement="Flow_127">
+        <di:waypoint x="368" y="2330" />
+        <di:waypoint x="405" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_128_di" bpmnElement="Flow_128">
+        <di:waypoint x="515" y="2330" />
+        <di:waypoint x="555" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_129_di" bpmnElement="Flow_129">
+        <di:waypoint x="665" y="2330" />
+        <di:waypoint x="715" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_130_di" bpmnElement="Flow_130">
+        <di:waypoint x="740" y="2355" />
+        <di:waypoint x="740" y="2475" />
+        <di:waypoint x="845" y="2475" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="745" y="2408" width="39" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_131_di" bpmnElement="Flow_131">
+        <di:waypoint x="765" y="2330" />
+        <di:waypoint x="790" y="2330" />
+        <di:waypoint x="790" y="2600" />
+        <di:waypoint x="845" y="2600" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="771" y="2313" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_132_di" bpmnElement="Flow_132">
+        <di:waypoint x="955" y="2475" />
+        <di:waypoint x="1040" y="2475" />
+        <di:waypoint x="1040" y="2355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_133_di" bpmnElement="Flow_133">
+        <di:waypoint x="955" y="2600" />
+        <di:waypoint x="1040" y="2600" />
+        <di:waypoint x="1040" y="2355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_134_di" bpmnElement="Flow_134">
+        <di:waypoint x="1065" y="2330" />
+        <di:waypoint x="1135" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_135_di" bpmnElement="Flow_135">
+        <di:waypoint x="1185" y="2330" />
+        <di:waypoint x="1255" y="2330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1191" y="2313" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_136_di" bpmnElement="Flow_136">
+        <di:waypoint x="1160" y="2355" />
+        <di:waypoint x="1160" y="2457" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1137" y="2359" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_137_di" bpmnElement="Flow_137">
+        <di:waypoint x="1280" y="2355" />
+        <di:waypoint x="1280" y="2457" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1250" y="2359" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_138_di" bpmnElement="Flow_138">
+        <di:waypoint x="1305" y="2330" />
+        <di:waypoint x="1385" y="2330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1311" y="2313" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_139_di" bpmnElement="Flow_139">
+        <di:waypoint x="1435" y="2330" />
+        <di:waypoint x="1475" y="2330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1441" y="2313" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_140_di" bpmnElement="Flow_140">
+        <di:waypoint x="1410" y="2305" />
+        <di:waypoint x="1410" y="2270" />
+        <di:waypoint x="1780" y="2270" />
+        <di:waypoint x="1780" y="2305" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1415" y="2280" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_141_di" bpmnElement="Flow_141">
+        <di:waypoint x="1585" y="2330" />
+        <di:waypoint x="1635" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_142_di" bpmnElement="Flow_142">
+        <di:waypoint x="1685" y="2330" />
+        <di:waypoint x="1755" y="2330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1691" y="2313" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_143_di" bpmnElement="Flow_143">
+        <di:waypoint x="1660" y="2355" />
+        <di:waypoint x="1660" y="2457" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1637" y="2359" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_144_di" bpmnElement="Flow_144">
+        <di:waypoint x="1805" y="2330" />
+        <di:waypoint x="1845" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_145_di" bpmnElement="Flow_145">
+        <di:waypoint x="1955" y="2330" />
+        <di:waypoint x="2002" y="2330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_146_di" bpmnElement="Flow_146">
+        <di:waypoint x="2038" y="2330" />
+        <di:waypoint x="2080" y="2330" />
+        <di:waypoint x="2080" y="2725" />
+        <di:waypoint x="2095" y="2725" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_147_di" bpmnElement="Flow_147">
+        <di:waypoint x="2205" y="2725" />
+        <di:waypoint x="2245" y="2725" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_148_di" bpmnElement="Flow_148">
+        <di:waypoint x="2355" y="2725" />
+        <di:waypoint x="2405" y="2725" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_149_di" bpmnElement="Flow_149">
+        <di:waypoint x="2455" y="2725" />
+        <di:waypoint x="2522" y="2725" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2461" y="2708" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_150_di" bpmnElement="Flow_150">
+        <di:waypoint x="2430" y="2700" />
+        <di:waypoint x="2430" y="2600" />
+        <di:waypoint x="2522" y="2600" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2435" y="2643" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Knowledge_di" bpmnElement="Pool_Knowledge" isHorizontal="true">
+        <dc:Bounds x="220" y="2850" width="1780" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_K_Agents_di" bpmnElement="Lane_K_Agents" isHorizontal="true">
+        <dc:Bounds x="250" y="2850" width="1750" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_K_L3_di" bpmnElement="Lane_K_L3" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="3010" width="1750" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Know_di" bpmnElement="Start_Know">
+        <dc:Bounds x="332" y="2912" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="300" y="2950" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_3_di" bpmnElement="T3_3" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="405" y="2890" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_4_di" bpmnElement="T3_4" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="555" y="3040" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_RbOk_di" bpmnElement="GW_RbOk" isMarkerVisible="true">
+        <dc:Bounds x="715" y="3055" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="690" y="3108" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_StdChange_di" bpmnElement="CA_StdChange">
+        <dc:Bounds x="805" y="2890" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_RbReady_di" bpmnElement="End_RbReady">
+        <dc:Bounds x="972" y="2912" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="940" y="2950" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_RbNo_di" bpmnElement="End_RbNo">
+        <dc:Bounds x="832" y="3062" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="800" y="3100" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Daily_di" bpmnElement="Start_Daily">
+        <dc:Bounds x="1072" y="2912" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1040" y="2950" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_5_di" bpmnElement="T3_5" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="1145" y="2890" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Recurring_di" bpmnElement="GW_Recurring" isMarkerVisible="true">
+        <dc:Bounds x="1305" y="2905" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1280" y="2875" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_NoRec_di" bpmnElement="End_NoRec">
+        <dc:Bounds x="1312" y="3062" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1351" y="3067" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_6_di" bpmnElement="T3_6" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="1395" y="2890" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_7_di" bpmnElement="T3_7" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1555" y="3040" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_8_di" bpmnElement="T3_8" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1705" y="3040" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_KE_di" bpmnElement="End_KE">
+        <dc:Bounds x="1872" y="3062" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1840" y="3100" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_151_di" bpmnElement="Flow_151">
+        <di:waypoint x="368" y="2930" />
+        <di:waypoint x="405" y="2930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_152_di" bpmnElement="Flow_152">
+        <di:waypoint x="515" y="2930" />
+        <di:waypoint x="540" y="2930" />
+        <di:waypoint x="540" y="3080" />
+        <di:waypoint x="555" y="3080" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_153_di" bpmnElement="Flow_153">
+        <di:waypoint x="665" y="3080" />
+        <di:waypoint x="715" y="3080" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_154_di" bpmnElement="Flow_154">
+        <di:waypoint x="740" y="3055" />
+        <di:waypoint x="740" y="2930" />
+        <di:waypoint x="805" y="2930" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="745" y="2986" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_155_di" bpmnElement="Flow_155">
+        <di:waypoint x="765" y="3080" />
+        <di:waypoint x="832" y="3080" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="771" y="3063" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_156_di" bpmnElement="Flow_156">
+        <di:waypoint x="915" y="2930" />
+        <di:waypoint x="972" y="2930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_157_di" bpmnElement="Flow_157">
+        <di:waypoint x="1108" y="2930" />
+        <di:waypoint x="1145" y="2930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_158_di" bpmnElement="Flow_158">
+        <di:waypoint x="1255" y="2930" />
+        <di:waypoint x="1305" y="2930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_159_di" bpmnElement="Flow_159">
+        <di:waypoint x="1355" y="2930" />
+        <di:waypoint x="1395" y="2930" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1361" y="2913" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_160_di" bpmnElement="Flow_160">
+        <di:waypoint x="1330" y="2955" />
+        <di:waypoint x="1330" y="3062" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1307" y="2959" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_161_di" bpmnElement="Flow_161">
+        <di:waypoint x="1505" y="2930" />
+        <di:waypoint x="1530" y="2930" />
+        <di:waypoint x="1530" y="3080" />
+        <di:waypoint x="1555" y="3080" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_162_di" bpmnElement="Flow_162">
+        <di:waypoint x="1665" y="3080" />
+        <di:waypoint x="1705" y="3080" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_163_di" bpmnElement="Flow_163">
+        <di:waypoint x="1815" y="3080" />
+        <di:waypoint x="1872" y="3080" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Vendor_di" bpmnElement="Pool_Vendor" isHorizontal="true">
+        <dc:Bounds x="220" y="3210" width="1200" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_V_Agents_di" bpmnElement="Lane_V_Agents" isHorizontal="true">
+        <dc:Bounds x="250" y="3210" width="1170" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_V_Eng_di" bpmnElement="Lane_V_Eng" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="3370" width="1170" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Ven_di" bpmnElement="Start_Ven">
+        <dc:Bounds x="332" y="3272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="300" y="3310" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_1_di" bpmnElement="T4_1" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="405" y="3250" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Line_di" bpmnElement="GW_Line" isMarkerVisible="true">
+        <dc:Bounds x="565" y="3265" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="540" y="3235" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_2_di" bpmnElement="T4_2" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="715" y="3250" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_3_di" bpmnElement="T4_3" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="715" y="3400" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeVen_di" bpmnElement="GW_MergeVen" isMarkerVisible="true">
+        <dc:Bounds x="875" y="3265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_4_di" bpmnElement="T4_4">
+        <dc:Bounds x="965" y="3250" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_5_di" bpmnElement="T4_5" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1125" y="3400" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Fix_di" bpmnElement="End_Fix">
+        <dc:Bounds x="1292" y="3422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1260" y="3460" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_164_di" bpmnElement="Flow_164">
+        <di:waypoint x="368" y="3290" />
+        <di:waypoint x="405" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_165_di" bpmnElement="Flow_165">
+        <di:waypoint x="515" y="3290" />
+        <di:waypoint x="565" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_166_di" bpmnElement="Flow_166">
+        <di:waypoint x="615" y="3290" />
+        <di:waypoint x="715" y="3290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="621" y="3273" width="102" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_167_di" bpmnElement="Flow_167">
+        <di:waypoint x="590" y="3315" />
+        <di:waypoint x="590" y="3440" />
+        <di:waypoint x="715" y="3440" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="595" y="3370" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_168_di" bpmnElement="Flow_168">
+        <di:waypoint x="825" y="3290" />
+        <di:waypoint x="875" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_169_di" bpmnElement="Flow_169">
+        <di:waypoint x="825" y="3440" />
+        <di:waypoint x="900" y="3440" />
+        <di:waypoint x="900" y="3315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_170_di" bpmnElement="Flow_170">
+        <di:waypoint x="925" y="3290" />
+        <di:waypoint x="965" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_171_di" bpmnElement="Flow_171">
+        <di:waypoint x="1075" y="3290" />
+        <di:waypoint x="1110" y="3290" />
+        <di:waypoint x="1110" y="3440" />
+        <di:waypoint x="1125" y="3440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_172_di" bpmnElement="Flow_172">
+        <di:waypoint x="1235" y="3440" />
+        <di:waypoint x="1292" y="3440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_TimePool_di" bpmnElement="Pool_TimePool" isHorizontal="true">
+        <dc:Bounds x="220" y="3570" width="890" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_T_Agents_di" bpmnElement="Lane_T_Agents" isHorizontal="true">
+        <dc:Bounds x="250" y="3570" width="860" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_T_SR_di" bpmnElement="Lane_T_SR" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="3730" width="860" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_TP_di" bpmnElement="Start_TP">
+        <dc:Bounds x="332" y="3632" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="300" y="3670" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_4_di" bpmnElement="T2_4" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="425" y="3760" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_TP2_di" bpmnElement="GW_TP2" isMarkerVisible="true">
+        <dc:Bounds x="585" y="3775" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="560" y="3828" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_TPWithin_di" bpmnElement="End_TPWithin">
+        <dc:Bounds x="702" y="3782" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="670" y="3820" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_5_di" bpmnElement="T2_5" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="675" y="3610" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_6_di" bpmnElement="T2_6">
+        <dc:Bounds x="825" y="3610" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_TPDecision_di" bpmnElement="End_TPDecision">
+        <dc:Bounds x="992" y="3632" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="960" y="3670" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_173_di" bpmnElement="Flow_173">
+        <di:waypoint x="368" y="3650" />
+        <di:waypoint x="410" y="3650" />
+        <di:waypoint x="410" y="3800" />
+        <di:waypoint x="425" y="3800" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_174_di" bpmnElement="Flow_174">
+        <di:waypoint x="535" y="3800" />
+        <di:waypoint x="585" y="3800" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_175_di" bpmnElement="Flow_175">
+        <di:waypoint x="610" y="3775" />
+        <di:waypoint x="610" y="3650" />
+        <di:waypoint x="675" y="3650" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="615" y="3706" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_176_di" bpmnElement="Flow_176">
+        <di:waypoint x="635" y="3800" />
+        <di:waypoint x="702" y="3800" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="641" y="3783" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_177_di" bpmnElement="Flow_177">
+        <di:waypoint x="785" y="3650" />
+        <di:waypoint x="825" y="3650" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_178_di" bpmnElement="Flow_178">
+        <di:waypoint x="935" y="3650" />
+        <di:waypoint x="992" y="3650" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Governance_di" bpmnElement="Pool_Governance" isHorizontal="true">
+        <dc:Bounds x="220" y="3930" width="1130" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_G_Agents_di" bpmnElement="Lane_G_Agents" isHorizontal="true">
+        <dc:Bounds x="250" y="3930" width="1100" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_G_SM_di" bpmnElement="Lane_G_SM" isHorizontal="true" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="250" y="4090" width="1100" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Month_di" bpmnElement="Start_Month">
+        <dc:Bounds x="332" y="3992" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="300" y="4030" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TF_8_di" bpmnElement="TF_8" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="405" y="3970" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TF_9_di" bpmnElement="TF_9" bioc:stroke="#5b176d" bioc:fill="#e1bee7" color:background-color="#e1bee7" color:border-color="#5b176d">
+        <dc:Bounds x="555" y="3970" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TF_10_di" bpmnElement="TF_10" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="705" y="4120" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Report_di" bpmnElement="End_Report">
+        <dc:Bounds x="872" y="4142" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="840" y="4180" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Flag_di" bpmnElement="Start_Flag">
+        <dc:Bounds x="982" y="4142" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="950" y="4180" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TE_3_di" bpmnElement="TE_3" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="1065" y="4120" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Override_di" bpmnElement="End_Override">
+        <dc:Bounds x="1232" y="4142" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1200" y="4180" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_179_di" bpmnElement="Flow_179">
+        <di:waypoint x="368" y="4010" />
+        <di:waypoint x="405" y="4010" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_180_di" bpmnElement="Flow_180">
+        <di:waypoint x="515" y="4010" />
+        <di:waypoint x="555" y="4010" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_181_di" bpmnElement="Flow_181">
+        <di:waypoint x="665" y="4010" />
+        <di:waypoint x="690" y="4010" />
+        <di:waypoint x="690" y="4160" />
+        <di:waypoint x="705" y="4160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_182_di" bpmnElement="Flow_182">
+        <di:waypoint x="815" y="4160" />
+        <di:waypoint x="872" y="4160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_183_di" bpmnElement="Flow_183">
+        <di:waypoint x="1018" y="4160" />
+        <di:waypoint x="1065" y="4160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_184_di" bpmnElement="Flow_184">
+        <di:waypoint x="1175" y="4160" />
+        <di:waypoint x="1232" y="4160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Ann_13_di" bpmnElement="Ann_13">
+        <dc:Bounds x="365" y="450" width="230" height="40" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ann_E1_di" bpmnElement="Ann_E1">
+        <dc:Bounds x="1305" y="72" width="215" height="95" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ann_NIS2_di" bpmnElement="Ann_NIS2">
+        <dc:Bounds x="1300" y="1635" width="420" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ann_Chg_di" bpmnElement="Ann_Chg">
+        <dc:Bounds x="1080" y="2610" width="330" height="40" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ann_Ven1_di" bpmnElement="Ann_Ven1">
+        <dc:Bounds x="1095" y="3222" width="300" height="40" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ann_Ven2_di" bpmnElement="Ann_Ven2">
+        <dc:Bounds x="840" y="3462" width="260" height="40" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="MF_SecAlarm_di" bpmnElement="MF_SecAlarm">
+        <di:waypoint x="542" y="325" />
+        <di:waypoint x="180" y="325" />
+        <di:waypoint x="180" y="1700" />
+        <di:waypoint x="332" y="1700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_SecTriage_di" bpmnElement="MF_SecTriage">
+        <di:waypoint x="1920" y="382" />
+        <di:waypoint x="1920" y="40" />
+        <di:waypoint x="180" y="40" />
+        <di:waypoint x="180" y="1700" />
+        <di:waypoint x="332" y="1700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_SecE4_di" bpmnElement="MF_SecE4">
+        <di:waypoint x="5088" y="612" />
+        <di:waypoint x="5185" y="612" />
+        <di:waypoint x="5185" y="40" />
+        <di:waypoint x="180" y="40" />
+        <di:waypoint x="180" y="1700" />
+        <di:waypoint x="332" y="1700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Know_di" bpmnElement="MF_Know">
+        <di:waypoint x="4540" y="1228" />
+        <di:waypoint x="4540" y="1580" />
+        <di:waypoint x="160" y="1580" />
+        <di:waypoint x="160" y="2930" />
+        <di:waypoint x="332" y="2930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Ann_E1_di" bpmnElement="Assoc_Ann_E1">
+        <di:waypoint x="1412" y="167" />
+        <di:waypoint x="1540" y="495" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Ann_NIS2_di" bpmnElement="Assoc_Ann_NIS2">
+        <di:waypoint x="1510" y="1685" />
+        <di:waypoint x="1320" y="1950" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Ann_Chg_di" bpmnElement="Assoc_Ann_Chg">
+        <di:waypoint x="1080" y="2630" />
+        <di:waypoint x="955" y="2600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Ann_Ven1_di" bpmnElement="Assoc_Ann_Ven1">
+        <di:waypoint x="1095" y="3242" />
+        <di:waypoint x="1075" y="3290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Ann_Ven2_di" bpmnElement="Assoc_Ann_Ven2">
+        <di:waypoint x="1100" y="3482" />
+        <di:waypoint x="1125" y="3440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Ann_13_di" bpmnElement="Assoc_Ann_13">
+        <di:waypoint x="480" y="450" />
+        <di:waypoint x="440" y="440" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>
